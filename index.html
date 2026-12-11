@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>인생 리허설</title>
 <meta name="claude:search" content="Life Rehearsal (인생 리허설): a playable prototype of a future-life finance simulation: you enter your age, gender, job, region, income, cash and loans, then live the next six years through phone notifications and everyday choices about housing, phone plans, overtime, exercise, insurance and investing. Each choice shows what was gained and what was given up. The ending shows net worth with its breakdown, a life graph, parallel-world cards for the choices that mattered most, a projection to age 60, and a side-by-side comparison of both futures.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
@@ -232,7 +232,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--co);outline-o
 </style></head><body>
 <style>
 .phone{position:relative;width:min(392px,100vw);height:min(820px,100dvh);background:#fff;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #16181f,0 30px 80px rgba(0,0,0,.35)}
-@media(max-width:480px){.phone{border-radius:0;box-shadow:none;height:100dvh}}
+@media(max-width:520px),(hover:none) and (pointer:coarse){body{display:block;min-height:100dvh}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}.phone>.bar,.phone>.island,.phone>.home,.bar,.island,.home{display:none!important}#scr{padding-top:calc(env(safe-area-inset-top) + 20px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 18px)!important}.coach,.ov2{inset:0}}
 .bar{position:absolute;top:0;left:0;right:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600;z-index:5;pointer-events:none;background:#fff}
 #scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:52px 22px 24px;overflow-y:auto;overflow-x:hidden}
 #scr.lock{background:linear-gradient(170deg,#ff6a3d 0%,#ff8a4c 45%,#ffb547 100%);color:#fff}
