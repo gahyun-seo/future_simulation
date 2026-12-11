@@ -44,3 +44,8 @@ html.dk #scr:has(>.dwin) .mclk{display:none}
  html.dk #scr:has(>.dwin) .mct{font-size:92px;letter-spacing:-3px}
  html.dk #scr>.dwin{left:calc(50% + 150px);width:min(980px,calc(100% - 380px))}
 }
+.sndb{border:0;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.sndf{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 8px);right:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.85);color:#16181f;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+html.dk .sndf{display:none}
+.mbar .mbs{color:#fff;margin-left:auto;margin-right:-6px;width:26px;height:22px;border-radius:6px}.mbar .mbs:hover{background:rgba(255,255,255,.2)}
+.mbar .mbs+em{margin-left:0}
