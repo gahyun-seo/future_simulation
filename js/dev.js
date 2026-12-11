@@ -25,7 +25,7 @@ const started=()=>s&&s.pf&&s.pf.work;
 function jumpTo(to){if(!started())return;const pk={};for(const st of STEPS.slice(OPEN+1,to))if(st.id&&s.picks&&st.id in s.picks)pk[st.id]=s.picks[st.id];
  s=replay(s.pf,s.seed,to,pk,D.mode);i=to;HP=null;const now=s.y*12+s.m;(s.later||[]).forEach(z=>{if(z.at<=now)z.shown=1});close();go()}
 function quick(work){const P={age:+D.age||25,sex:D.sex,work,area:D.area,inc:INC0[work],cash:1500,loan:0,name:'테스트'};LASTP={...P};s=start(P);s.dev=1;i=OPEN;HP=null;close();go()}
-const css=`#dvb{position:fixed;z-index:9999;top:calc(env(safe-area-inset-top) + 8px);right:8px;height:28px;padding:0 10px;border-radius:14px;border:0;background:#16181f;color:#fff;font:700 11px/28px Pretendard,system-ui,sans-serif;letter-spacing:.06em;opacity:.78;cursor:pointer}
+const css=`#dvb{position:fixed;z-index:9999;top:calc(env(safe-area-inset-top) + 8px);right:46px;height:28px;padding:0 10px;border-radius:14px;border:0;background:#16181f;color:#fff;font:700 11px/28px Pretendard,system-ui,sans-serif;letter-spacing:.06em;opacity:.78;cursor:pointer}
 #dvp{position:fixed;z-index:10000;inset:0 0 0 auto;width:min(360px,94vw);background:#fff;color:#16181f;box-shadow:-12px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;font:14px/1.45 Pretendard,system-ui,sans-serif;transform:translateX(105%);transition:transform .25s}
 #dvp:not(.on){box-shadow:none;visibility:hidden;transition:transform .25s,visibility 0s .25s}#dvp.on{transform:none}#dvp .hd{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 16px 10px;border-bottom:1px solid #eee}
 #dvp .hd b{font-size:15px}#dvp .x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#16181f}

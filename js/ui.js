@@ -9,7 +9,7 @@ const ICO={free:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M1
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
 
 const SCR=()=>scr.querySelector('.dwb')||scr;
-const show=(cls,html)=>{scr.onclick=null;if(window.deskWrap)html=deskWrap(cls,html);scr.className=cls;syncBg();scr.innerHTML=html.replace(/<details class="sx nwd([^"]*)"([^>]*)><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g,(m,c,a,t,b)=>`<div class="tg${c}"${a}><button class="tgb">${t}</button><div class="tgc"><div>${b}</div></div></div>`);scr.scrollTop=0;SCR().scrollTop=0;tipOff()};
+const show=(cls,html)=>{scr.onclick=null;if(window.deskWrap)html=deskWrap(cls,html);scr.className=cls;syncBg();scr.innerHTML=html.replace(/<details class="sx nwd([^"]*)"([^>]*)><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g,(m,c,a,t,b)=>`<div class="tg${c}"${a}><button class="tgb">${t}</button><div class="tgc"><div>${b}</div></div></div>`);scr.scrollTop=0;SCR().scrollTop=0;tipOff();if(window.SNDX)SNDX.onShow()};
 let TIPE=null;const tipOff=()=>{if(TIPE){TIPE.remove();TIPE=null}};
 const tipAt=(el,txt)=>{tipOff();const ph=document.querySelector('.phone'),r=el.getBoundingClientRect(),p=ph.getBoundingClientRect();const d=document.createElement('div');d.className='tipf';d.textContent=txt;ph.appendChild(d);
  const w=d.offsetWidth,x=Math.max(10,Math.min(p.width-w-10,r.left-p.left+r.width/2-w/2));let y=r.top-p.top-d.offsetHeight-8;if(y<50)y=r.bottom-p.top+8;d.style.left=x+'px';d.style.top=y+'px';TIPE=d};
@@ -247,7 +247,7 @@ jump(st){const TO=V(st.to,s),from=s.y*12+s.m-1,to=TO[0]*12+TO[1]-1;advance(s,TO[
  if(!st.chap){go();return}guide('chap');
  show('lock',`<div class="grow"></div><div style="text-align:center"><div class="in" style="font-weight:700;opacity:.9">${V(st.chap,s)}</div><div class="big" id="d" style="font-size:56px;margin:8px 0">${Math.floor(from/12)}</div><div class="in" style="opacity:.9">${V(st.sub,s)}</div></div><div class="grow"></div>`);
  let v=from;const n=Math.max(1,to-from),dt=Math.max(80,Math.min(260,2600/n)),D=$('d');D.innerHTML=`<span class="ry">${Math.floor(v/12)}</span>.<span class="rm">${String(v%12+1).padStart(2,'0')}</span>`;
- const run=()=>{if(!$('d'))return;const y0=Math.floor(v/12);v++;const y=Math.floor(v/12),mm=String(v%12+1).padStart(2,'0');D.querySelector('.rm').outerHTML=`<span class="rm roll">${mm}</span>`;if(y!==y0)D.querySelector('.ry').outerHTML=`<span class="ry roll">${y}</span>`;if(v<to)setTimeout(run,dt);else setTimeout(go,1100)};setTimeout(run,600)}
+ const run=()=>{if(!$('d'))return;const y0=Math.floor(v/12);v++;const y=Math.floor(v/12),mm=String(v%12+1).padStart(2,'0');D.querySelector('.rm').outerHTML=`<span class="rm roll">${mm}</span>`;if(window.SNDX)SNDX.play('tick');if(y!==y0)D.querySelector('.ry').outerHTML=`<span class="ry roll">${y}</span>`;if(v<to)setTimeout(run,dt);else{if(window.SNDX)setTimeout(()=>SNDX.play('ding'),150);setTimeout(go,1100)}};setTimeout(run,600)}
 };
 const ART={rate_up:(m)=>[`한국은행 금융통화위원회는 기준금리를 ${m} 인상했다고 밝혔다.`,'물가 상승 압력이 여전히 높다는 판단이다. 시장금리가 오르면서 채권 가격은 하락했고 성장주도 약세를 보였다.'],
  rate_dn:(m)=>[`한국은행이 기준금리를 ${m} 인하했다.`,'경기 둔화 우려에 선제 대응한 것으로 풀이된다. 채권 가격이 오르고 성장주가 반등했다.'],

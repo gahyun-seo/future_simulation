@@ -1,7 +1,7 @@
 /* ---------- 노트북 장면: 알림 배너, 창, 메뉴 막대, 독 ---------- */
 const DK=()=>document.documentElement.classList.contains('dk');
 const DOW=['일','월','화','수','목','금','토'];
-const macBar=()=>{const d=new Date(s.y||2027,(s.m||2)-1,12);return `<div class="mbar"><b>인생 리허설</b><span>파일</span><span>편집</span><span>보기</span><span>윈도우</span><em>${s.y}년 ${s.m}월 12일 (${DOW[d.getDay()]}) 오전 9:41</em></div>`};
+const macBar=()=>{const d=new Date(s.y||2027,(s.m||2)-1,12);return `<div class="mbar"><b>인생 리허설</b><span>파일</span><span>편집</span><span>보기</span><span>윈도우</span>${window.SNDX?SNDX.btn():''}<em>${s.y}년 ${s.m}월 12일 (${DOW[d.getDay()]}) 오전 9:41</em></div>`};
 const macClk=()=>{const d=new Date(s.y||2027,(s.m||2)-1,12);return `<div class="mclk"><div class="mcd">${s.y}년 ${s.m}월 12일 ${DOW[d.getDay()]}요일</div><div class="mct">9:41</div></div>`};
 const macDock=()=>`<div class="mdock">${['메시지','피드','전화','은행','증권','카드사','헬스장'].map(a=>ic(a)).join('')}</div>`;
 const macWin=(k,title,body,side)=>`<div class="dwin ${k}"><div class="dtb"><span class="dtl"><i></i><i></i><i></i></span>${k.startsWith('web')?`<span class="adr"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${title}</span>`:`<b>${title}</b>`}</div><div class="dwm">${side||''}<div class="dwb">${body}</div></div></div>`;
@@ -27,3 +27,6 @@ document.body.insertAdjacentHTML('beforeend','<button id="vwb"></button>');const
 B.onclick=()=>{try{localStorage.setItem('rh-view',pref()==='phone'?'desk':'phone')}catch(e){}apply()};
 function apply(){const dk=Q.matches&&pref()!=='phone';document.documentElement.classList.toggle('dk',dk);B.style.display=Q.matches?'block':'none';B.textContent=dk?'휴대폰으로 보기':'데스크탑으로 보기';const cur=STEPS[i-1];if(cur&&cur.t==='home'&&dk!==apply.dk){i=0;go()}apply.dk=dk}
 Q.addEventListener&&Q.addEventListener('change',apply);apply()})();
+
+/* 첫 화면 시작: 노트북 장면 준비가 끝난 뒤 */
+go();

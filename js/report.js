@@ -207,4 +207,3 @@ R.compare=()=>{const a=done.A,b=done.B;
  <div class="sec"><div class="who">${face(40,FUT)}<div>서른 살의 나</div></div><div class="bub">어느 쪽이 정답인지는 나도 몰라.</div></div>
  <div class="grow"></div><div style="display:grid;gap:10px;margin-top:22px"><button class="btn" id="pa">다시 살아보기</button><button class="btn ghost" id="hm">처음 화면으로</button></div>`);
  $('pa').onclick=()=>{i=STEPS.findIndex(x=>x.t==='path');go()};$('hm').onclick=()=>{i=0;go()}};
-go();
