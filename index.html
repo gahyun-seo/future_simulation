@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미리 살아보기</title>
+<meta name="claude:search" content="A playable prototype of a future-life simulation: a college senior picks what matters most (money, free time, health, relationships), chooses between two career paths, and lives the next seven years through phone notifications and everyday choices about housing, phone plans, overtime, exercise, insurance and investing. Each choice shows what was gained and what was given up. The ending shows net worth with its breakdown, a life graph, parallel-world cards for the choices that mattered most, a projection to age 60, and a side-by-side comparison of both futures.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: warm and personal, like a quiet conversation with your future self
+   IDEA: the phone you will hold in 2027 to 2033; your future arrives as notifications
+   PICTURE: a phone screen whose lock screen dawns coral, apps open white and calm
+   COLOUR and TYPE: dawn coral #ff6a3d with sun #ffb547, deep ink #16181f, white apps; Pretendard
+   LAYOUT: one phone, one message per screen, big date on lock, choices as stacked cards */
+:root{color-scheme:light dark;--bg:light-dark(#ece6dd,#0f1013);--ink:#16181f;--co:#ff6a3d;--sun:#ffb547;--mu:#6b7078;--ln:#eceef2;--pa:#f6f4f1;--up:#10a35a;--dn:#e0452b;--gr:#22a861}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);overflow-x:clip;display:grid;place-items:center;min-height:100dvh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.phone{position:relative;width:min(392px,100vw);height:min(820px,100dvh);background:#fff;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #16181f,0 30px 80px rgba(0,0,0,.35)}
+@media(max-width:480px){.phone{border-radius:0;box-shadow:none;height:100dvh}}
+.bar{position:absolute;top:0;left:0;right:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600;z-index:5;pointer-events:none;background:#fff}
+#scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:52px 22px 24px;overflow-y:auto;overflow-x:hidden}
+#scr.lock{background:linear-gradient(170deg,#ff6a3d 0%,#ff8a4c 45%,#ffb547 100%);color:#fff}
+#scr.lock~.bar{color:#fff;background:transparent}
+.in{animation:in .5s both}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.big{font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.h{font-size:24px;line-height:1.3;font-weight:750;letter-spacing:-.01em;text-wrap:balance;margin:0}
+.h2{font-size:20px;font-weight:600;color:#3b3f47;margin:6px 0 0;line-height:1.35}
+.p{color:var(--mu);margin:6px 0 0}
+.grow{flex:1;min-height:12px}
+.btn{width:100%;min-height:54px;border:0;border-radius:16px;background:var(--ink);color:#fff;font-weight:700;font-size:17px;flex:none}
+.btn.ghost{background:var(--pa);color:var(--ink)}
+.lock .btn{background:#fff;color:var(--co)}
+.hint{text-align:center;font-size:13px;opacity:.85;margin-top:12px}
+.prog{height:4px;background:var(--ln);border-radius:4px;overflow:hidden;margin-bottom:12px;flex:none}.prog i{display:block;height:100%;background:var(--co);transition:width .4s}
+</style>
+<style>
+.hud{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mu)}
+.hud b{color:var(--ink);font-size:15px}
+.st{display:flex;align-items:center;gap:10px;margin:10px 0 18px;padding:8px 12px 8px 8px;background:var(--pa);border-radius:99px;font-size:14px;font-weight:600;align-self:flex-start}
+.st svg{flex:none}
+.app{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:16px}
+.ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex:none}
+.notif{background:rgba(255,255,255,.94);color:var(--ink);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;width:100%;border:0;text-align:left;box-shadow:0 10px 30px rgba(120,40,0,.25)}
+.notif small{color:var(--mu);font-size:13px}
+.opts{display:grid;gap:10px;margin-top:20px}
+.opt{border:1.5px solid var(--ln);background:#fff;border-radius:16px;padding:14px 16px;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:56px;transition:border-color .2s,transform .2s}
+.opt:hover{border-color:var(--co)}.opt:active{transform:scale(.98)}
+.opt span{font-weight:650}.opt em{font-style:normal;font-size:13px;color:var(--mu);text-align:right;max-width:48%}
+.opt[disabled]{opacity:.45;cursor:not-allowed}
+.res{background:var(--pa);border-radius:20px;padding:18px 20px;margin-top:20px}
+.res .t{font-size:18px;font-weight:650;line-height:1.45}
+.gl{display:grid;gap:10px;margin-top:14px}
+.gl small{display:block;font-size:12px;color:var(--mu);font-weight:700;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 11px;border-radius:99px;font-size:13px;font-weight:600;background:#fff;border:1.5px solid}
+.chip b{font-weight:800;margin-right:3px}
+.chip.u{color:#0b7a43;border-color:#bfe8d1}.chip.d{color:#c23a22;border-color:#f6cdc4}
+.u{color:var(--up)}.d{color:var(--dn)}
+</style>
+<style>
+.chat{display:flex;flex-direction:column;gap:10px}
+.who{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:14px}
+.bub{background:var(--pa);border-radius:4px 18px 18px 18px;padding:11px 15px;max-width:88%;font-size:16px}
+.led{display:grid;gap:6px;margin-top:14px}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0}
+.row span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.row.tot{border-top:1.5px solid var(--ln);padding-top:10px;margin-top:4px;font-weight:800}
+.mbar{height:6px;border-radius:4px;background:var(--co);opacity:.75;margin-top:-3px}
+.path{border:1.5px solid var(--ln);border-radius:20px;padding:16px;text-align:left;background:#fff;display:grid;gap:4px;width:100%}
+.path b{font-size:17px}.path small{color:var(--mu);font-size:14px}
+.path.off{opacity:.45}.path.sel{border-color:var(--co);background:#fff6f2}
+.tag{justify-self:start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--pa);color:var(--mu)}
+.field{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--ln);font-size:16px}
+.field span:first-child{color:var(--mu)}.field span:last-child{font-weight:650;min-height:1.5em}
+.caret::after{content:'|';animation:bl 1s steps(1) infinite;color:var(--co)}@keyframes bl{50%{opacity:0}}
+</style>
+<style>
+.sec{margin-top:26px}.sec>b{display:block;font-size:17px;margin-bottom:10px}
+details{margin-top:12px;border-top:1px solid #e6e3de;padding-top:10px}
+summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--co);list-style:none;min-height:32px;display:flex;align-items:center}
+summary::-webkit-details-marker{display:none}
+.proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.proj div{background:#fff;border-radius:14px;padding:10px;text-align:center}
+.proj small{display:block;color:var(--mu);font-size:12px}.proj b{font-size:15px;white-space:nowrap}
+.me{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--pa);border-radius:16px;padding:12px 14px}
+.mrow .k{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800}
+.mrow small{color:var(--mu);font-size:13px;display:block}.mrow b{font-size:17px}
+.dots{display:flex;gap:4px}.dots i{width:8px;height:8px;border-radius:50%;background:#ddd}
+.chart{background:var(--pa);border-radius:18px;padding:14px 12px 10px}
+.chart svg{display:block;width:100%;height:170px;overflow:visible}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--mu);margin-bottom:8px}.lg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:4px}
+.cap{font-size:14px;color:#3b3f47;min-height:42px;margin-top:6px}
+.scw{margin:10px 0 16px}.scene{display:block;width:100%;height:auto}
+/* 셀카 촬영 + 사진 장면 */
+.camw{position:relative;margin:16px auto 0;width:min(76vw,290px);aspect-ratio:1;border-radius:28px;overflow:hidden;background:#1d1f26}
+.camw video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}.camw img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}.camw [hidden]{display:none}
+.guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.guide ellipse{fill:none;stroke:#fff;stroke-width:.8;stroke-dasharray:2.4 2;opacity:.9}
+.camfb{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:13px;padding:0 14px;text-shadow:0 1px 4px #0008}
+.camb{display:grid;gap:8px;margin-top:14px}.camb label{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lnk{background:none;border:0;color:var(--mu);font-size:14px;padding:8px;text-decoration:underline;text-underline-offset:3px}
+.pf{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite}
+.pp-joy .pf,.pp-together .pf{animation:hop2 .8s ease-in-out infinite}@keyframes hop2{50%{transform:translateY(-7px)}}
+.pp-good .pf{animation:sway 2.4s ease-in-out infinite}
+.pp-hurt .pf{animation:shk .5s ease-in-out 3,bob 3.6s ease-in-out 1.5s infinite}@keyframes shk{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.pp-tired .pf{animation:droop 3.6s ease-in-out infinite}@keyframes droop{50%{transform:rotate(-4deg) translateY(2px)}}
+.scr-glow{animation:bb 2.2s ease-in-out infinite}
+.glow{animation:gl 1.1s infinite alternate}@keyframes gl{from{opacity:.55}to{opacity:1}}
+.spk{transform-box:fill-box;transform-origin:center;animation:ps 1.6s infinite}
+.sigh{animation:gl 1.4s infinite alternate}
+.sweat{animation:drip 1.6s infinite}@keyframes drip{from{transform:translateY(0);opacity:1}to{transform:translateY(8px);opacity:0}}
+.mo{display:grid;gap:4px;margin-top:12px;padding-top:10px;border-top:1px dashed #d9d5cf}.mo div{display:flex;justify-content:space-between;font-size:14px}.mo span{color:var(--mu)}.mo b{font-variant-numeric:tabular-nums}
+.q{width:18px;height:18px;border-radius:50%;border:0;background:#c9c6c1;color:#fff;font-size:12px;font-weight:800;line-height:18px;padding:0;margin-left:4px;vertical-align:1px;position:relative}.q::after{content:'';position:absolute;inset:-13px}
+.ov{position:absolute;inset:0;background:rgba(22,24,31,.4);display:grid;place-items:center;z-index:10;padding:24px;animation:in .25s both}.ov .cd{background:#fff;border-radius:22px;padding:22px;max-width:320px;font-size:15px;color:#3b3f47}.ov .cd b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.lgb{border:1.5px solid var(--ln);background:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;min-height:30px;display:inline-flex;align-items:center;gap:5px}.lgb i{width:10px;height:4px;border-radius:2px;display:inline-block}.lgb.off{opacity:.35}
+#scr.call{background:linear-gradient(170deg,#1f2430,#3a4359);color:#fff}#scr.call~.bar{color:#fff;background:transparent}
+.ring{width:110px;height:110px;margin:26px auto 18px;border-radius:50%;display:grid;place-items:center;position:relative}.ring::before,.ring::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);animation:rg 2s infinite}.ring::after{animation-delay:1s}@keyframes rg{from{transform:scale(.85);opacity:1}to{transform:scale(1.35);opacity:0}}
+.cav{width:96px;height:96px;border-radius:50%;background:#ff8a4c;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff}.cav.sm{width:64px;height:64px;font-size:26px;margin:0 auto 8px}
+.ans{width:72px;height:72px;border-radius:50%;border:0;background:#22c55e;display:grid;place-items:center;margin:0 auto;box-shadow:0 0 0 8px rgba(34,197,94,.25);animation:glow 1.4s infinite}@keyframes glow{50%{box-shadow:0 0 0 16px rgba(34,197,94,.12)}}
+.end{width:100%;min-height:54px;border:0;border-radius:16px;background:#ef4444;color:#fff;font-weight:700;font-size:17px}
+.bub.cb{background:rgba(255,255,255,.13);color:#fff}
+.sheet{background:#fff;border:1.5px solid var(--ln);border-radius:18px;padding:16px 18px;box-shadow:0 6px 20px rgba(0,0,0,.05)}.sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:6px}.sh small{color:var(--mu)}.sh2{font-size:13px;color:var(--mu);font-weight:700;margin:12px 0 6px}
+.dock{display:flex;gap:10px;align-items:center;background:var(--pa);border-radius:14px;padding:9px 12px;margin-bottom:16px;font-size:13px}.dock .ic{width:30px;height:30px;border-radius:9px;font-size:13px}.dock b{display:block;font-size:13px}.dock span{color:var(--mu);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm{display:flex;gap:8px;align-items:flex-start}.gm>div{flex:1;min-width:0}.gm .bub{display:inline-block;max-width:100%}.gm small{display:block;font-size:12px;color:var(--mu);font-weight:600}.gm .bub{padding:8px 13px;font-size:15px;margin-top:2px}
+.post{border:1.5px solid var(--ln);border-radius:18px;overflow:hidden}.ph{display:flex;gap:10px;align-items:center;padding:10px 12px}.ph b{display:block;font-size:14px}.ph small{color:var(--mu);font-size:12px}.pimg{display:block;width:100%;height:auto}.pb{padding:10px 12px 0;font-size:14px;font-weight:700}.heart{color:#e0245e}.post p{margin:4px 12px 12px;font-size:14px}
+.who2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mu);margin:8px 0 10px}.who2 b{color:var(--ink)}
+.kt{width:100%;border-collapse:collapse;font-size:13px}.kt th{text-align:left;color:var(--mu);font-weight:600;border-bottom:1px solid var(--ln);padding:5px 4px}.kt td{padding:6px 4px;border-bottom:1px solid #f1f1f1}.kt td:nth-child(3){color:var(--mu);font-size:12px}.kt .j{font-weight:800;white-space:nowrap}.j.u{color:var(--up)}.j.w{color:#d98a00}.j.d{color:var(--dn)}
+.op{position:relative;margin-top:10px;background:var(--pa);border-radius:12px;padding:10px 12px;padding-right:76px;font-size:14px;min-height:74px}.op small{display:block;font-size:12px;color:var(--mu);font-weight:700}
+.stamp{position:absolute;right:10px;top:50%;transform:translateY(-50%) rotate(-12deg);border:3px solid;border-radius:50%;width:58px;height:58px;display:grid;place-items:center;font-weight:900;font-size:13px;opacity:.85}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.6s .2s ease-out forwards}@keyframes dr{to{stroke-dashoffset:0}}
+.mg{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2px)}}
+.blink{transform-box:fill-box;transform-origin:center;animation:bk 4s infinite}@keyframes bk{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.wave{transform-box:fill-box;transform-origin:50% 100%;animation:bob 1.8s ease-in-out infinite}
+.p-joy .mg{animation:hop .8s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-10px)}}
+.p-good .mg{animation:sway 2.4s ease-in-out infinite}@keyframes sway{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+.p-tired .mg,.p-hurt .mg{animation:bob 3.6s ease-in-out infinite}
+.p-together .mg{animation:hop 1.2s ease-in-out infinite}
+.fall{animation:fall 1.3s linear infinite}@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(120px);opacity:0}}
+.qm{animation:bob 1.4s ease-in-out infinite}
+.type{animation:typ .22s infinite alternate}@keyframes typ{to{transform:translateY(2px)}}
+.bolt{animation:bb .8s infinite}@keyframes bb{50%{opacity:.15}}
+.burst{transform-box:fill-box;transform-origin:center;animation:ps 1s infinite}@keyframes ps{50%{transform:scale(1.35)}}
+/* iOS 스타일은 휴대폰 층(상태 막대, 잠금 화면 알림, 전화, 메시지, 앱 아이콘)에만 */
+.bar{height:54px;padding:4px 34px 0 44px;font-size:16px}
+.island{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000}
+.sig{display:flex;gap:6px;align-items:center}.sig svg{display:block}
+.home{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:138px;height:5px;border-radius:3px;background:#16181f;z-index:6;pointer-events:none}
+#scr{padding-top:60px}
+#scr.lock~.home,#scr.call~.home{background:#fff}
+.lk{text-align:center;margin-top:18px}.ld{font-size:20px;font-weight:600;opacity:.95}.clk{font-size:96px;line-height:1;font-weight:700;letter-spacing:-3px;font-family:"SF Pro Rounded",-apple-system,system-ui,sans-serif;opacity:.95}
+.ic{width:38px;height:38px;border-radius:9px;flex:none;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08);display:block}.ic svg{display:block;width:100%;height:100%}
+.notif{background:rgba(255,255,255,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);color:#000;border-radius:24px;padding:13px 15px;display:flex;gap:11px;align-items:center;width:100%;border:0;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 .5px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.12);font-size:15px;line-height:1.3}
+.notif>div:last-child{flex:1}.nt{display:flex;justify-content:space-between;gap:8px}.notif b{font-weight:600}.notif small{color:rgba(60,60,67,.6);font-size:13px}
+.dock{border-radius:22px;padding:11px 14px;font-size:15px}.dock .ic{width:34px;height:34px;border-radius:8px}
+#scr.call{background:radial-gradient(100% 60% at 50% 0%,#5B6B8C 0%,transparent 70%),linear-gradient(180deg,#2C3445,#14171F);color:#fff}
+.ring::before,.ring::after{border-color:rgba(255,255,255,.3)}
+.cav{width:104px;height:104px;background:linear-gradient(180deg,#A1A1AA,#6E6E78);font-size:42px;font-weight:600}.cav.sm{width:64px;height:64px;font-size:26px}
+.ans{background:#34C759;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 8px rgba(52,199,89,.22)}
+.end{border-radius:999px;background:#FF383C;font-weight:600;min-height:52px}
+.bub.cb{background:rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(10px);border-radius:20px}
+.chat{gap:8px}.chat .bub{background:#E9E9EB;color:#000;border-radius:20px;padding:9px 14px;font-size:16px;line-height:1.32}
+.gm .bub{padding:8px 13px;margin-top:2px}.gm small{margin-left:4px;font-weight:500}
+</style>
+<style>
+.car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -22px;padding:4px 22px 8px;scrollbar-width:none}
+.car::-webkit-scrollbar{display:none}
+.pw{flex:0 0 86%;scroll-snap-align:center;border-radius:20px;padding:16px;background:linear-gradient(160deg,#fff3ec,#fff);border:1.5px solid #ffd9c7}
+.pw .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--co);color:#fff;font-size:13px;font-weight:800;margin-right:6px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.vs>div{background:#fff;border-radius:14px;padding:10px;text-align:center}
+.vs .lb{font-size:12px;color:var(--mu)}.vs .ch{font-weight:700;font-size:14px;min-height:42px;display:grid;place-items:center;line-height:1.3}
+.vs .r{display:grid;padding:4px 0;border-top:1px solid var(--ln)}.vs .r small{font-size:12px;color:var(--mu)}.vs .r b{font-size:15px;font-variant-numeric:tabular-nums}
+.pw p{font-size:14px;color:#3b3f47;margin:10px 0 0}
+.cn{display:flex;justify-content:center;gap:10px;margin-top:6px}
+.cn button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ln);background:#fff;font-weight:800}
+.cmp{display:grid;grid-template-columns:7.4em minmax(0,1fr) minmax(0,1fr);gap:9px 10px;align-items:center;font-size:14px}
+.cmp .hd{font-weight:800;font-size:15px}.cmp .k{color:var(--mu)}.cmp .k.star{color:var(--co);font-weight:700}
+.cmp .v{font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<div class="phone"><div id="scr"></div><div class="bar"><span>9:41</span><div class="island"></div><span class="sig"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.2-1.3A10.6 10.6 0 0 0 8 .4 10.6 10.6 0 0 0 .5 3.4l1.2 1.3A8.8 8.8 0 0 1 8 2.2zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3A7.2 7.2 0 0 0 8 4a7.2 7.2 0 0 0-4.9 1.9l1.2 1.3c1-.9 2.3-1.4 3.7-1.4zM8 9.4l2.2-2.2a3.2 3.2 0 0 0-4.4 0z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"/></svg></span></div><div class="home"></div></div>
+<script>
+const scr=document.getElementById('scr');
+const $=id=>document.getElementById(id);
+const won=v=>{v=Math.round(v);const n=Math.abs(v);let t;if(n>=10000){const e=Math.floor(n/10000),r=n%10000;t=e+'억'+(r?' '+r.toLocaleString()+'만':'')+'원'}else t=n.toLocaleString()+'만원';return(v<0?'-':'')+t};
+const wonS=v=>Math.abs(v)>=10000?(v/10000).toFixed(1).replace('.0','')+'억':won(Math.round(v/10)*10);
+const V=(x,s)=>typeof x==='function'?x(s):x;
+/* iOS 스타일 앱 아이콘 (직접 그린 일반 기호, 실제 애플 아이콘 아님) */
+const IG={
+ 전화:['#6BE38A','#2DBE52','<path d="M9.1 13.6a11.2 11.2 0 0 0 5.3 5.3l1.8-1.8a.8.8 0 0 1 .8-.2 9 9 0 0 0 2.8.45.8.8 0 0 1 .8.8V21a.8.8 0 0 1-.8.8A13.6 13.6 0 0 1 6.2 8.2a.8.8 0 0 1 .8-.8h2.8a.8.8 0 0 1 .8.8c0 1 .15 1.95.45 2.8a.8.8 0 0 1-.2.8z" fill="#fff" transform="translate(-1 -1.5)"/>'],
+ 메시지:['#73E68E','#2FC255','<path d="M14 6.5c5 0 8.5 3 8.5 6.8s-3.5 6.8-8.5 6.8c-1 0-2-.1-2.8-.4L7.5 21l.9-3.2C6.6 16.6 5.5 15 5.5 13.3c0-3.8 3.5-6.8 8.5-6.8z" fill="#fff" transform="translate(-2 -1)"/>'],
+ 피드:['#FF8FB8','#FF2D78','<path d="M14 21.5s-7-4.3-7-9.4a3.9 3.9 0 0 1 7-2.4 3.9 3.9 0 0 1 7 2.4c0 5.1-7 9.4-7 9.4z" fill="#fff" transform="translate(-2 -1.5)"/>'],
+ 은행:['#4BB0FF','#0066E0','<path d="M5 10.5 12 6l7 4.5M6.5 11v6M10 11v6M14 11v6M17.5 11v6M5 18.5h14" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
+ 카드사:['#5A5A5E','#1C1C1E','<rect x="4.5" y="7" width="15" height="10.5" rx="2" fill="#fff"/><rect x="4.5" y="9.3" width="15" height="2" fill="#1C1C1E"/><rect x="6.5" y="13.8" width="4" height="1.6" rx=".8" fill="#8E8E93"/>'],
+ 통신사:['#8E80FF','#4A3FD9','<rect x="6" y="14" width="2.6" height="4.5" rx="1" fill="#fff"/><rect x="10" y="11.5" width="2.6" height="7" rx="1" fill="#fff"/><rect x="14" y="9" width="2.6" height="9.5" rx="1" fill="#fff"/><rect x="18" y="6" width="2.6" height="12.5" rx="1" fill="#fff" opacity=".45"/>'],
+ 부동산:['#3EDCC6','#00A897','<path d="M5 11.5 12 6l7 5.5V19H5z" fill="#fff"/><rect x="10.2" y="13.5" width="3.6" height="5.5" rx=".8" fill="#00A897"/>'],
+ 구독:['#FF6B78','#E0243C','<circle cx="12" cy="12.3" r="6.8" stroke="#fff" stroke-width="1.8" fill="none"/><path d="M10.4 9.3 15 12.3l-4.6 3z" fill="#fff"/>'],
+ 회사:['#B0B0B6','#6E6E73','<rect x="4.5" y="8.5" width="15" height="10" rx="2" fill="#fff"/><path d="M9.5 8.5V6.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.7" stroke="#fff" stroke-width="1.6" fill="none"/><rect x="4.5" y="12.4" width="15" height="1.2" fill="#8E8E93"/>'],
+ 인사팀:['#B0B0B6','#6E6E73','<rect x="4.5" y="8.5" width="15" height="10" rx="2" fill="#fff"/><path d="M9.5 8.5V6.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.7" stroke="#fff" stroke-width="1.6" fill="none"/><rect x="4.5" y="12.4" width="15" height="1.2" fill="#8E8E93"/>'],
+ 헤드헌터:['#6CCBFF','#0A84FF','<rect x="4.5" y="7" width="15" height="11" rx="2" fill="#fff"/><path d="m5 8 7 5.2L19 8" stroke="#0A84FF" stroke-width="1.6" fill="none" stroke-linejoin="round"/>'],
+ 법원:['#9A9AA0','#48484A','<rect x="4.5" y="7" width="15" height="11" rx="2" fill="#fff"/><path d="m5 8 7 5.2L19 8" stroke="#48484A" stroke-width="1.6" fill="none"/><circle cx="17.5" cy="16.5" r="3" fill="#FF383C"/>'],
+ 병원:['#FF6B6E','#E3252B','<path d="M10.3 5.8h3.4v4.5h4.5v3.4h-4.5v4.5h-3.4v-4.5H5.8v-3.4h4.5z" fill="#fff"/>'],
+ 증권:['#2F3E66','#121A2E','<path d="m5 16 4.2-4.2 3.2 2.6L19 7.8" stroke="#34C759" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 7.5H19.2v3.7" stroke="#34C759" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
+ 헬스장:['#FFB05C','#FF7A00','<rect x="4" y="10" width="3" height="4" rx="1" fill="#fff"/><rect x="17" y="10" width="3" height="4" rx="1" fill="#fff"/><rect x="6.5" y="8" width="2.6" height="8" rx="1" fill="#fff"/><rect x="14.9" y="8" width="2.6" height="8" rx="1" fill="#fff"/><rect x="9" y="11.2" width="6" height="1.6" fill="#fff"/>']};
+const ICAL=()=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#fff"/><text x="12" y="8" text-anchor="middle" font-size="4.6" font-weight="700" fill="#FF383C">${['일','월','화','수','목','금','토'][new Date(s.y,s.m-1,8).getDay()]}요일</text><text x="12" y="19.5" text-anchor="middle" font-size="11" font-weight="300" fill="#1C1C1E">8</text></svg>`;
+const ic=a=>{if(a==='캘린더')return`<div class="ic">${ICAL()}</div>`;const g=IG[a]||IG[{동기:'메시지',친구:'메시지',엄마:'전화',집주인:'전화',팀장:'메시지'}[a]]||IG.회사;const id='g'+Math.random().toString(36).slice(2,7);
+ return `<div class="ic"><svg viewBox="0 0 24 24"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient></defs><rect width="24" height="24" fill="url(#${id})"/>${g[2]}</svg></div>`};
+
+const MK=[['free','여유','#f59e0b'],['health','건강','#22a861'],['rel','관계','#6366f1']];
+const RN={A:'서울 대기업',B:'지방 공기업'};
+const PR={money:'돈',free:'여유',health:'건강',rel:'관계'};
+/* 척도를 체감되는 숫자로 */
+const hrs=s=>Math.round(s.free/100*24), fitAge=s=>Math.round(30+(55-s.health)/2.5), ppl=s=>Math.max(1,Math.min(9,Math.round((s.rel-20)/7)));
+const LOWP={free:'요즘 쉴 틈이 없어요',health:'몸이 자꾸 무거워요',rel:'연락하는 사람이 줄었어요'};
+const HIP={free:'요즘 주말이 기다려져요',health:'몸이 가벼워요',rel:'사람들 덕분에 힘이 나요'};
+const status=s=>{const lo=MK.reduce((a,m)=>s[m[0]]<s[a[0]]?m:a),hi=MK.reduce((a,m)=>s[m[0]]>s[a[0]]?m:a);return s[lo[0]]<42?LOWP[lo[0]]:s[hi[0]]>70?HIP[hi[0]]:'그럭저럭 괜찮은 요즘'};
+const face=(sz,s)=>PHOTO?photoFace(sz,s===FUT?Object.assign({y:2033,m:2,health:62,free:62,rel:62},FUT):s):bust(sz,s===FUT?'Smile':moodFace(s));
+const FUT={free:62,health:62,rel:62,y:2033,m:2};
+
+/* ---------- 경제와 삶 모델 (단위: 만원, 척도 0~100) ---------- */
+const S0=()=>({y:2027,m:2,cash:700,saving:0,invest:0,student:900,minus:0,deposit:0,jeon:0,homeVal:0,mort:0,mortPay:0,rentIn:0,salary:365,ot:0,rent:0,living:160,phone:0,phoneLeft:0,subs:5.5,credit:false,split:false,ins:0,insT:'none',carLoan:0,carLeft:0,carMaint:0,carVal:0,ex:[],free:60,health:70,rel:60,dF:0,dH:0,dR:0,house:'',reg:true,moved:false,job:false,off:0,bonus:0,log:[],hist:[],marks:[],picks:{},ledger:null,route:'A'});
+const mkt=s=>(s.y===2032&&s.m===3)?-.30:((s.y===2032&&s.m>3)||(s.y===2033&&s.m<=6))?.022:.005;
+const fix=s=>{if(s.cash<0){s.minus+=-s.cash;s.cash=0}for(const[k]of MK)s[k]=Math.max(0,Math.min(100,s[k]))};
+const nw=s=>s.cash+s.saving+s.invest+s.deposit+s.carVal+s.homeVal-s.student-s.minus-s.jeon-s.carLeft*s.carLoan-s.mort;
+function tick(s){
+  s.m++;if(s.m>12){s.m=1;s.y++;s.salary=Math.round(s.salary*(s.proj?1.03:1.04));s.living*=1.03}
+  let inc=s.off>0?0:s.salary+s.ot;if(s.off>0)s.off--;inc+=s.rentIn;
+  const live=s.living*(s.credit?1.1:1)*(s.split?1:1.06);
+  const stu=Math.min(15,s.student);s.student-=stu;
+  const car=(s.carLeft>0?s.carLoan:0)+s.carMaint;if(s.carLeft>0)s.carLeft--;
+  let mp=0;if(s.mort>0){mp=Math.min(s.mortPay,s.mort*(1+.04/12));s.mort=s.mort*(1+.04/12)-mp}
+  const it=[['주거비',s.rent],['주택대출 상환',mp],['통신비',s.phone],['구독',s.subs],['보험료',s.ins],['자동차',car],['학자금 상환',stu],...s.ex.map(e=>[e.n,e.v]),['생활비',live]].filter(x=>x[1]>0);
+  s.ex.forEach(e=>e.left--);s.ex=s.ex.filter(e=>e.left>0);
+  const out=it.reduce((a,x)=>a+x[1],0);s.cash+=inc-out;
+  if(s.phoneLeft>0){s.phoneLeft--;if(!s.phoneLeft)s.phone=8.9}
+  let sv=0;if(s.split&&s.cash>0){sv=Math.min(100,s.cash);s.cash-=sv;s.saving+=sv}
+  s.saving*=1+.035/12;s.invest*=1+mkt(s);s.carVal*=.99;s.homeVal*=1+.02/12;
+  if(s.minus>0){s.minus*=1+.065/12;if(s.cash>150){const p=Math.min(s.minus,s.cash-150);s.minus-=p;s.cash-=p}}
+  s.free+=s.dF+(55-s.free)*.015;s.health+=s.dH+(55-s.health)*.015;s.rel+=s.dR+(55-s.rel)*.015;fix(s);
+  s.ledger={inc,it,out,sv};if(!s.proj)s.hist.push({t:s.y*12+s.m-1,v:nw(s),free:s.free,health:s.health,rel:s.rel});
+}
+const advance=(s,y,m)=>{while(s.y<y||(s.y===y&&s.m<m))tick(s)};
+const isRent=s=>s.house==='rent';
+const start=r=>{const t=S0();t.route=r;if(r==='B'){t.salary=305;t.living=135}return t};
+const ex=(s,n,v,left=1e9)=>s.ex.push({n,v,left});
+</script>
+<script>
+/* ---------- 시나리오: g = 얻은 것, l = 내준 것 ("분류|내용") ---------- */
+const J=(y,m,o={})=>({t:'jump',to:[y,m],...o});
+const N=(app,title,body,o={})=>({t:'lock',app,title,body,...o});
+const G=(room,msgs,o={})=>({t:'group',room,msgs,...o});
+const F=(who,hair,img,cap,likes,o={})=>({t:'feed',who,hair,img,cap,likes,...o});
+const K=(who,lines,o={})=>({t:'call',who,lines,...o});
+const C=(id,lab,app,lines,opts,o={})=>({t:'choice',id,lab,app,lines,opts,...o});
+const SHARED_EARLY=[
+ N('통신사','통신사','학생 요금제 할인이 이번 달로 끝나요.'),
+ C('phone','휴대폰 요금제','통신사',['학생 요금제 할인이 끝났어요.','새 요금제를 골라주세요.'],[
+  {t:'통신사 무제한',sub:'월 8.9만',fx:s=>{s.phone=8.9;s.free+=1},g:['여유|바꿀 것 없이 그대로'],l:['돈|매달 8.9만원'],res:'익숙한 통신사 그대로.',why:'같은 무제한이라도 알뜰폰과는 1년에 67만원 차이가 나요.'},
+  {t:'알뜰폰 무제한',sub:'월 3.3만',fx:s=>{s.phone=3.3;s.free-=1},g:['돈|매달 5.6만원 아낌'],l:['여유|번호이동 번거로움'],res:'통화는 똑같다. 고지서만 가벼워졌다.',why:'알뜰폰은 같은 통신망을 빌려 써서 품질 차이가 거의 없어요.'},
+  {t:'최신폰 + 무제한',sub:'월 14.5만, 24개월',fx:s=>{s.phone=14.5;s.phoneLeft=24;s.free+=4},g:['여유|새 폰의 즐거움'],l:['돈|2년간 매달 14.5만원'],res:'새 폰은 역시 좋다.',why:'폰 할부금은 요금 속에 숨어 있어 잘 안 보여요.'}]),
+ J(2027,3),
+ N('은행','입금 알림',s=>s.route==='A'?'(주)대한물산 급여 3,650,000원':'한국○○공사 급여 3,050,000원'),
+ C('split','월급 관리','은행',['첫 월급이 들어왔어요!','이 돈을 어떻게 관리할까요?'],[
+  {t:'통장 하나로 편하게',sub:'필요할 때 꺼내 쓰기',fx:s=>{s.split=false;s.free+=2},g:['여유|신경 쓸 게 없음'],l:['돈|조금씩 새는 생활비'],res:'편하다. 잔액만 보면 되니까.',why:'통장이 하나면 남는 만큼 쓰게 돼서 생활비가 조금씩 새어 나가요.'},
+  {t:'통장 쪼개기',sub:'월급날 100만원 자동 적금',fx:s=>{s.split=true;s.dF-=.05},g:['돈|매달 100만원 저축'],l:['여유|빠듯한 생활비'],res:'월급날마다 100만원이 먼저 빠져나간다. 남은 걸로 산다.',why:'먼저 떼어두고 남은 돈으로 살면 의지와 상관없이 돈이 쌓여요.'}]),
+ N('카드사','카드사','신규 고객 첫 달 10만원 혜택 안내'),
+ C('card','카드','카드사',['카드를 만들 차례예요.'],[
+  {t:'신용카드',sub:'첫 달 혜택 10만원',fx:s=>{s.credit=true;s.cash+=10;s.free+=2},g:['여유|포인트 쌓는 재미'],l:['돈|씀씀이가 커짐'],res:'포인트도 쌓이고, 결제는 다음 달이다.',why:'신용카드는 다음 달에 결제돼 지출이 덜 아프게 느껴져요. 보통 지출이 늘어요.'},
+  {t:'체크카드',sub:'통장 잔액만큼만',fx:s=>{s.credit=false;s.free-=1},g:['돈|과소비 방지'],l:['여유|혜택이 적음'],res:'쓸 때마다 잔액이 바로 줄어든다.',why:'체크카드는 지출을 바로 체감하게 해서 과소비를 막아줘요.'}])];
+const BUY=(fromDep)=>({t:'소형 아파트 매수',sub:'2억, 계약금 3,500 필요',need:s=>s.cash+s.saving<3500?'목돈이 3,500만원 안 돼요':'',fx:s=>{const a=Math.min(s.saving,3500);s.saving-=a;s.cash-=3500-a;if(fromDep){s.cash+=s.deposit;s.deposit=0}s.homeVal=20000;s.mort=16500;s.mortPay=85;s.rent=8;s.house='own';s.free+=6;s.log.push('own')},g:['여유|이사 걱정 끝'],l:['돈|대출 1.65억, 매달 85만원'],res:'내 이름으로 된 첫 집.',why:'지방은 집값이 낮아 사회초년생도 내 집 마련이 가능해요. 대신 대출 상환이 길게 이어져요.'});
+const JEON_B=(fromDep)=>({t:'청년 전세대출로 전세',sub:'전세 1억, 목돈 1,000',need:s=>s.cash+s.saving<1000?'목돈이 1,000만원 안 돼요':'',fx:s=>{const a=Math.min(s.saving,1000);s.saving-=a;s.cash-=1000-a;if(fromDep){s.cash+=s.deposit}s.deposit=10000;s.jeon=9000;s.rent=28;s.house='jeon';s.free-=2},g:['돈|주거비 월 28만원'],l:['여유|집 보러 다니기'],res:'등기부등본까지 확인하고 전세 계약.',why:'지방은 전세가가 낮아 적은 목돈으로도 전세가 가능해요.'});
+const STEPS=[
+{t:'intro'},{t:'profile'},{t:'cam'},{t:'path'},
+K('엄마',s=>s.route==='A'?['졸업 축하해!','회사 근처에 집은 알아봤어? 엄마는 집에서 다녀도 좋은데.']:['졸업 축하해!','지방 내려가면 밥은 잘 챙겨 먹어야 해. 사택도 있다며?']),
+C('houseA','집 구하기','부동산',['회사 다닐 집을 구해야 해요.','모아둔 돈은 700만원이에요.'],[
+ {t:'역세권 원룸',sub:'보증금 500 / 월 75',fx:s=>{s.cash-=500;s.deposit=500;s.rent=75;s.house='rent';s.free+=4},g:['여유|출근 20분'],l:['돈|월세 75만원'],res:'퇴근길이 가볍다. 월세 고지서는 무겁다.',why:'월세는 매달 사라지는 돈이에요. 대신 시간을 사는 선택이기도 해요.'},
+ {t:'버스 타는 원룸',sub:'보증금 500 / 월 60',fx:s=>{s.cash-=500;s.deposit=500;s.rent=60;s.house='rent';s.dF-=.15},g:['돈|월세 15만원 아낌'],l:['여유|출근 40분'],res:'매달 15만원이 남는다. 대신 아침이 조금 바쁘다.',why:'출퇴근 시간을 조금 더 쓰는 대신 1년에 180만원을 아껴요.'},
+ {t:'청년 전세대출로 전세',sub:'전세 1억, 대출 9,500',fx:s=>{s.cash-=500;s.deposit=10000;s.jeon=9500;s.rent=30;s.house='jeon';s.free-=2},g:['돈|주거비 월 30만원'],l:['여유|대출 서류와 절차'],res:'이자와 관리비를 합쳐 월 30만원. 월세의 절반도 안 된다.',why:'정책 전세대출은 이자가 낮아 월세보다 훨씬 싸요. 대신 보증금이 안전한지 따져봐야 해요.'},
+ {t:'본가에서 통근',sub:'주거비 0원, 왕복 3시간',fx:s=>{s.house='home';s.dF-=.5;s.dH-=.1;s.rel+=6},g:['돈|주거비 0원','관계|가족과 함께'],l:['여유|하루 3시간 지하철','건강|쌓이는 피로'],res:'엄마 밥은 맛있다. 지하철은 길다.',why:'주거비가 없으면 돈은 가장 빨리 모여요. 대신 하루 3시간이 길 위에서 사라져요.'}],{r:'A'}),
+N('부동산','부동산','계약서 준비 다 됐어요. 오늘 오후 2시 괜찮으세요?',{r:'A',when:s=>s.house==='jeon'}),
+C('reg','등기부등본','부동산',['계약서에 도장 찍기 직전.','등기부등본을 확인해볼까요?'],[
+ {t:'직접 떼어서 확인한다',sub:'10분, 수수료 몇백 원',fx:s=>{s.reg=true;s.free-=1},g:['돈|보증금을 지킴'],l:['여유|발품 조금 더'],res:'집주인 빚이 너무 많은 집이었다. 다른 집으로 계약했다.',why:'근저당이 많은 집은 경매로 넘어가면 보증금을 다 못 돌려받을 수 있어요.'},
+ {t:'중개사님 말을 믿는다',sub:'"요즘 다 괜찮아요"',fx:s=>{s.reg=false;s.free+=1},g:['여유|빠른 계약'],l:['돈|모르는 위험'],res:'계약 완료. 새 집 열쇠를 받았다.',why:'등기부등본 한 장이면 피할 수 있는 위험이었어요.'}],{r:'A',when:s=>s.house==='jeon'}),
+C('houseB','집 구하기','인사팀',['혁신도시 본사로 첫 발령.','어디서 지낼까요?'],[
+ {t:'회사 사택',sub:'월 15, 2인 1실, 2년',fx:s=>{s.rent=15;s.house='dorm';s.free-=3},g:['돈|월 15만원'],l:['여유|룸메이트와 2인 1실'],res:'출근 5분. 룸메이트와 냉장고를 나눠 쓴다.',why:'사택은 지방 근무의 가장 큰 경제적 장점이에요. 대신 사생활이 줄어요.'},
+ {t:'신축 원룸',sub:'보증금 300 / 월 45',fx:s=>{s.cash-=300;s.deposit=300;s.rent=45;s.house='rent';s.free+=3},g:['여유|넓은 내 방'],l:['돈|월세 45만원'],res:'서울의 반값에 서울보다 넓은 방.',why:'지방은 같은 돈으로 더 넓고 새 집을 얻을 수 있어요.'}],{r:'B'}),
+...SHARED_EARLY,
+J(2027,4),
+G('팀 단톡방',[['팀장님','ShortMessy','오늘 다들 몇 시까지 있어요?','Serious'],['박 선배','Bun','저는 9시쯤요','Tired'],['동기 지훈','ShortWavy','저도 남을게요...','Concerned']],{r:'A'}),
+C('ot','야근 문화','팀장',['팀장님은 매일 9시에 퇴근해요.','신입인 나는요?'],[
+ {t:'같이 남는다',pose:'overtime',sub:'수당 월 +40만',fx:s=>{s.ot=40;s.dH-=.5;s.dR-=.4;s.dF-=.4;s.log.push('ot')},g:['돈|수당 월 40만원, 승진 유리'],l:['건강|매달 조금씩','관계|저녁 약속 불가'],res:'저녁은 회사에서. 팀장님이 이름을 기억하기 시작했다.',why:'야근은 수당과 평가를 주지만, 몸과 관계에서 조금씩 빼 가요.'},
+ {t:'정시에 퇴근한다',sub:'저녁이 있는 삶',fx:s=>{s.dF+=.2;s.dR+=.15},g:['여유|저녁 시간','관계|약속 가능'],l:['돈|승진은 불리'],res:'6시 10분, 회사 앞 노을이 예쁘다.',why:'저녁 시간은 건강과 관계를 지켜줘요. 대신 승진 경쟁에서는 불리할 수 있어요.'}],{r:'A'}),
+G('대학 친구 단톡방',[['수빈','Bun','이번 주말 강남에서 다 모이자!','SmileBig'],['준호','ShortWavy','지방 사는 분 올 수 있음?','SmileLol'],['수빈','Bun','KTX 타면 금방이잖아~','Smile']],{r:'B'}),
+C('weekend','주말 생활','캘린더',['서울 친구들 단톡방이 시끌시끌해요.','주말엔 어떻게 지낼까요?'],[
+ {t:'매주 서울에 올라간다',sub:'KTX 월 40만',fx:s=>{ex(s,'KTX',40);s.dR+=.3;s.dF-=.3;s.rel+=4},g:['관계|친구, 가족 그대로'],l:['돈|KTX 월 40만원','여유|주말마다 이동'],res:'금요일 밤 KTX는 늘 만석이다.',why:'관계를 지키는 데도 돈과 시간이 들어요. 지방 근무의 숨은 비용이에요.'},
+ {t:'2주에 한 번',sub:'KTX 월 20만',fx:s=>{ex(s,'KTX',20);s.dR+=.1;s.dF-=.1},g:['관계|적당히 유지'],l:['돈|KTX 월 20만원'],res:'격주로 서울, 격주로 동네 산책.',why:'적당한 선을 찾는 것도 하나의 방법이에요.'},
+ {t:'여기서 적응한다',sub:'동네 러닝 크루',fx:s=>{s.dR-=.25;s.dF+=.25;s.dH+=.1;s.log.push('run')},g:['여유|주말 여유','건강|러닝'],l:['관계|서울 친구들과 멀어짐'],res:'처음 보는 사람들과 강변을 달렸다.',why:'새 도시에 뿌리를 내리면 돈과 시간이 남지만 오래된 관계는 옅어질 수 있어요.'}],{r:'B'}),
+J(2027,5),
+{t:'ledger'},
+{t:'chat',lines:s=>['안녕, 서른 살의 나야.',s.route==='A'?'서울 생활 어때? 처음 몇 달이 제일 정신없더라.':'낯선 도시는 어때? 처음 몇 달이 제일 외롭더라.','앞으로 고르는 것들, 돈만 보지 말고 너를 봐.']},
+J(2027,6,{chap:'첫 1년',sub:'사회생활에 익숙해질 무렵'}),
+N('구독','정기결제','이번 달 구독료 55,000원이 결제됐어요.'),
+C('subs','구독 정리','구독',['OTT 3개, 음악, 배달 멤버십.','다 쓰고 있나요?'],[
+ {t:'하나만 남기고 정리',sub:'월 1.5만',fx:s=>{s.subs=1.5;s.free-=2},g:['돈|매달 4만원 아낌'],l:['여유|볼거리가 줄어듦'],res:'안 보던 것들이었다. 딱히 아쉽지 않다.',why:'구독은 한 번 켜두면 잊혀요. 월 4만원이면 1년에 48만원이에요.'},
+ {t:'그냥 둔다',sub:'월 5.5만',fx:s=>{s.free+=1},g:['여유|볼거리 가득'],l:['돈|매달 5.5만원'],res:'언젠가 보겠지.',why:'쓰지 않는 구독도 매달 빠져나가요.'}]),
+J(2027,10),
+G('동기 단톡방',[['지훈','ShortWavy','다들 이번 달 결혼식 3개인 거 알지?','Concerned'],['하나','Bun','축의금 얼마씩 해...?','Concerned'],['지훈','ShortWavy','통장이 울고 있다','Tired']]),
+C('wedding','축의금','동기',['한 달에 결혼식이 세 번.','어떻게 할까요?'],[
+ {t:'다 가고 10만원씩',sub:'-30만원, 주말 3번',fx:s=>{s.cash-=30;s.rel+=7;s.free-=4},g:['관계|오랜만에 다 같이'],l:['돈|30만원','여유|주말 3번'],res:'오랜만에 다 같이 사진을 찍었다.',why:'관계에 쓰는 돈과 시간은 숫자로 남지 않지만 사라지지도 않아요.'},
+ {t:'가서 5만원씩',sub:'-15만원',fx:s=>{s.cash-=15;s.rel+=3;s.free-=3},g:['관계|무난하게'],l:['돈|15만원','여유|주말 3번'],res:'무난하게 넘어갔다.',why:'경조사비는 예측이 어려워 비상금이 필요한 이유 중 하나예요.'},
+ {t:'송금만 3만원씩',sub:'-9만원, 주말은 쉰다',fx:s=>{s.cash-=9;s.rel-=6;s.free+=4},g:['여유|푹 쉰 주말'],l:['관계|조금 어색해짐'],res:'푹 쉬었다. 단톡방은 조금 어색해졌다.',why:'아끼는 것과 놓치는 것 사이의 균형도 돈 관리예요.'}]),
+J(2028,1),
+N('은행','입금 알림',s=>`성과급 ${(s.bonus*10000).toLocaleString()}원`,{pre:s=>{s.bonus=s.route==='A'?(s.log.includes('ot')?700:500):250},fx:s=>{s.cash+=s.bonus}}),
+C('bonus','첫 성과급','은행',s=>[`첫 성과급 ${won(s.bonus)}!`,'어디에 쓸까요?'],[
+ {t:'학자금 대출 갚기',sub:'남은 대출 상환',fx:s=>{const p=Math.min(s.bonus,s.student);s.student-=p;s.cash-=p;s.free+=3},g:['여유|빚 없는 홀가분함'],l:['돈|손에 쥔 목돈이 사라짐'],res:'학자금 대출이 끝났다. 홀가분하다.',why:'학자금 대출은 이자가 낮아 급하지 않지만, 빚이 없다는 마음의 여유가 커요.'},
+ {t:'적금에 넣기',sub:'연 3.5%',fx:s=>{s.cash-=s.bonus;s.saving+=s.bonus;s.free-=2},g:['돈|이자 붙는 비상금'],l:['여유|당장 쓸 돈 없음'],res:'비상금이 든든해졌다.',why:'목돈이 있으면 다음 기회가 왔을 때 선택지가 생겨요.'},
+ {t:'미국 ETF 사기',sub:'지수 투자',fx:s=>{s.cash-=s.bonus;s.invest+=s.bonus;s.free-=2},g:['돈|커질 가능성'],l:['여유|매일 시세 확인'],res:'첫 투자. 매일 앱을 열어보게 된다.',why:'지수 ETF는 길게 보면 오르는 경향이 있지만 중간에 크게 흔들릴 수 있어요.'},
+ {t:'여행 가기',pose:'rest',sub:s=>s.route==='A'?'유럽 2주':'일본 1주',fx:s=>{s.cash-=Math.round(s.bonus*.9);s.free+=12;s.health+=4;s.log.push('trip')},g:['여유|평생 남을 기억','건강|재충전'],l:s=>['돈|'+won(Math.round(s.bonus*.9))],res:'다녀오니 다시 일할 힘이 생겼다.',why:'경험에 쓰는 돈은 여유와 기억으로 남아요. 대신 목돈이 늦게 모여요.'}]),
+J(2028,2),
+N('회사','인사팀','연말정산 서류 제출 안내'),
+C('tax','연말정산','회사',s=>['연말정산 시즌이에요.',isRent(s)?'월세도 일부 돌려받을 수 있대요.':'서류를 챙기면 조금 더 돌려받는대요.'],[
+ {t:'서류 챙겨서 제출',sub:'30분 정도',fx:s=>{const r=isRent(s)?Math.round(s.rent*12*.15):15;s.cash+=r;s.refund=r;s.free-=1},g:s=>['돈|환급금 '+won(s.refund)],l:['여유|서류 챙기는 30분'],res:'이게 13월의 월급이구나.',why:'월세 세액공제는 무주택 직장인이 신청해야만 받을 수 있어요.'},
+ {t:'귀찮아서 넘긴다',sub:'기본만',fx:s=>{s.free+=1},g:['여유|귀찮은 일 하나 덜기'],l:['돈|받을 수 있던 환급'],res:'회사가 알아서 해주겠지.',why:'연말정산은 챙기는 사람에게만 돌려줘요.'}]),
+{t:'chat',lines:s=>['벌써 1년이네.',s.dH<-.2?'요즘 많이 피곤하지? 그 피로, 생각보다 오래 가.':s.dR<-.15?'친구들이랑 연락은 하고 지내?':s.dF<-.2?'주말에 좀 쉬긴 해?':'지금 페이스, 나쁘지 않아.','다음 2년엔 더 큰 선택들이 와.']},
+J(2028,7),
+F('대학 동기 수빈','Bun','gym','바디프로필 찍었다! PT 6개월의 결과',128),
+C('gym','운동','헬스장',['요즘 계단이 숨차요.','운동, 시작해볼까요?'],[
+ {t:'PT 등록',sub:'월 25만, 1년',fx:s=>{ex(s,'PT',25,12);s.dH+=.35;s.log.push('gym')},g:['건강|매달 확실히 좋아짐'],l:['돈|1년간 매달 25만원'],res:'트레이너 선생님이 무섭다. 몸은 달라지고 있다.',why:'건강에 쓰는 돈은 나중의 병원비와 체력으로 돌아와요.'},
+ {t:'동네 헬스장',sub:'월 5만',fx:s=>{ex(s,'헬스장',5);s.dH+=s.log.includes('ot')?.05:.2;s.free-=2;s.log.push('gym')},g:s=>[s.log.includes('ot')?'건강|아주 조금':'건강|매달 좋아짐'],l:['돈|매달 5만원','여유|퇴근 후 1시간'],res:s=>s.log.includes('ot')?'등록은 했는데 야근 때문에 일주일에 한 번 간다.':'퇴근 후 한 시간, 꽤 꾸준히 간다.',why:'운동은 시간이 있어야 할 수 있어요. 일하는 방식이 건강을 결정하기도 해요.'},
+ {t:'다음에 한다',sub:'0원',fx:s=>{s.free+=2},g:['돈|0원','여유|저녁 그대로'],l:['건강|체력 관리 없음'],res:'다음 달부터 하면 되지.',why:'건강은 천천히 줄어들어서 잘 느껴지지 않아요.'}]),
+J(2029,2,{chap:'3년차',sub:'익숙함과 흔들림 사이'}),
+{t:'chat',lines:s=>['3년차구나.',s.health<50?'요즘 몸이 보내는 신호, 무시하지 마.':s.rel<45?'바빠도 사람은 챙겨. 나중에 그게 제일 아쉽더라.':s.free<45?'쉬는 것도 실력이야.':'지금 균형, 꽤 괜찮아.','이제 집이랑 일, 큰 결정들이 와.']},
+N('법원','등기 우편','임차하신 주택에 대한 경매개시결정 안내',{r:'A',when:s=>s.house==='jeon'&&!s.reg}),
+C('fraud','전세 경매','법원',['집이 경매에 넘어갔어요.','집주인의 빚이 보증금보다 먼저래요.'],[
+ {t:'이사할 곳부터 구한다',sub:'보증금 일부 손실',fx:s=>{s.deposit=500;s.jeon=0;s.cash-=500;s.rent=75;s.house='rent';s.free-=15;s.health-=6;s.log.push('fraud')},g:['여유|새로운 시작'],l:['돈|보증금 500만원','건강|스트레스'],res:'대출은 겨우 정리됐지만, 내가 넣은 500만원은 돌아오지 않았다.',why:'계약 전 등기부등본 확인과 전세보증보험 가입으로 피할 수 있었어요.'}],{r:'A',house:1,when:s=>s.house==='jeon'&&!s.reg}),
+K('집주인',['계약 만료가 다가와서 연락드렸어요.','요즘 시세가 올라서 월세를 5만원 올려야 할 것 같아요.'],{r:'A',house:1,when:isRent}),
+C('renewA','집 계약 만료','집주인',['계약 만료가 다가와요.','월세를 5만원 올리겠대요.'],[
+ {t:'그대로 연장',sub:'월 +5만',fx:s=>{s.rent+=5},g:['여유|이사 안 해도 됨'],l:['돈|월세 5만원 인상'],res:'이사 안 해도 되니 다행이다.',why:'이사 비용과 시간도 돈이에요.'},
+ {t:'전세로 갈아타기',sub:'목돈 1,000만원 필요',need:s=>s.cash+s.saving<1000?'목돈이 1,000만원 안 돼요':'',fx:s=>{const a=Math.min(s.saving,1000);s.saving-=a;s.cash-=1000-a;s.cash+=s.deposit;s.deposit=15000;s.jeon=14000;s.rent=38;s.house='jeon';s.free-=2},g:['돈|주거비 절반으로'],l:['여유|집 보러 다니기'],res:'모아둔 돈으로 전세를 얻었다. 주거비가 절반이 됐다.',why:'목돈이 있으면 더 싼 주거 방식을 고를 수 있어요. 초반 저축이 중요한 이유예요.'},
+ {t:'본가로 돌아가기',sub:'주거비 0원, 왕복 3시간',fx:s=>{s.cash+=s.deposit;s.deposit=0;s.rent=0;s.house='home';s.dF-=.5;s.rel+=4},g:['돈|주거비 0원','관계|가족과 함께'],l:['여유|하루 3시간 지하철'],res:'보증금을 돌려받고 본가로.',why:'주거비를 없애면 저축이 빨라져요. 대신 시간이 들어요.'}],{r:'A',house:1,when:isRent}),
+K('엄마',['아직 집에 있어도 돼~','근데 출퇴근 힘들지 않아? 요즘 얼굴이 피곤해 보여.'],{r:'A',house:1,when:s=>s.house==='home'}),
+C('homeA','독립','엄마',['"아직 집에 있어도 돼~"','통근 3년째예요.'],[
+ {t:'계속 본가에서',sub:'주거비 0원',fx:s=>{s.rel+=2},g:['돈|주거비 0원 계속'],l:['여유|통근 3시간 계속'],res:'지하철에서 책을 읽기 시작했다.',why:'본가 생활이 길수록 자산은 빨리 쌓이지만 시간과 체력이 계속 들어가요.'},
+ {t:'이제 독립한다',sub:'보증금 500 / 월 65',fx:s=>{s.cash-=500;s.deposit=500;s.rent=65;s.house='rent';s.dF+=.5;s.dH+=.1;s.free+=8},g:['여유|내 공간','건강|통근 해방'],l:['돈|월세 65만원'],res:'퇴근하고 내 공간이 있다는 게 이렇게 좋다니.',why:'그동안 모은 돈 덕분에 부담 없이 독립할 수 있었어요.'}],{r:'A',house:1,when:s=>s.house==='home'}),
+K('집주인',['전세 만기가 다가와서요.','2년 더 사실 거면 조건은 그대로 해드릴게요.'],{r:'A',house:1,when:s=>s.house==='jeon'}),
+C('jeonA','전세 만기','집주인',['전세 만기예요.','2년 더 살까요?'],[
+ {t:'연장한다',sub:'조건 그대로',fx:s=>{s.free+=1},g:['여유|익숙한 동네'],l:['돈|대출 이자 계속'],res:'익숙한 동네, 익숙한 집.',why:'안전하게 확인한 집이라면 연장도 좋은 선택이에요.'},
+ {t:'더 넓은 집으로',sub:'전세 1.5억',fx:s=>{s.deposit=15000;s.jeon+=5000;s.rent=40;s.free+=5},g:['여유|방 하나 더'],l:['돈|대출 5,000만원 추가'],res:'방이 하나 더 생겼다.',why:'대출이 늘면 이자도 늘어요.'}],{r:'A',house:1,when:s=>s.house==='jeon'}),
+N('인사팀','인사팀','사택 입주 기간 만료 안내 (D-30)',{r:'B',house:1,when:s=>s.house==='dorm'}),
+C('dormB','사택 만료','인사팀',['사택 2년이 끝나요.','이제 어디서 살까요?'],[
+ {t:'신축 원룸',sub:'보증금 300 / 월 45',fx:s=>{s.cash-=300;s.deposit=300;s.rent=45;s.house='rent';s.free+=6},g:['여유|드디어 혼자만의 방'],l:['돈|월세 45만원'],res:'드디어 혼자만의 방.',why:'사택에서 아낀 2년이 다음 선택의 바탕이 돼요.'},
+ JEON_B(false),BUY(false)],{r:'B',house:1,when:s=>s.house==='dorm'}),
+K('집주인',['원룸 계약 만료가 다가와서요.','월세를 3만원만 올릴게요.'],{r:'B',house:1,when:isRent}),
+C('renewB','집 계약 만료','집주인',['원룸 계약이 끝나요.','월세를 3만원 올리겠대요.'],[
+ {t:'그대로 연장',sub:'월 +3만',fx:s=>{s.rent+=3},g:['여유|이사 안 해도 됨'],l:['돈|월세 3만원 인상'],res:'익숙한 방, 익숙한 동네.',why:'이사 비용과 시간도 돈이에요.'},
+ JEON_B(true),BUY(true)],{r:'B',house:1,when:isRent}),
+J(2029,4),
+N('헤드헌터','채용 제안','스타트업 B사 포지션 제안드립니다. 연봉 20% 인상 가능합니다.',{r:'A'}),
+C('jobA','이직 제안','헤드헌터',['연봉 20% 인상, 스톡옵션까지.','대신 회사가 아직 작고 바빠요.'],[
+ {t:'이직한다',pose:'overtime',sub:'월급 +20%',fx:s=>{s.salary=Math.round(s.salary*1.2);s.job=true;s.dH-=.2;s.dF-=.2;s.log.push('job')},g:['돈|연봉 20% 인상'],l:['건강|더 바쁜 일상','여유|일이 두 배'],res:'명함이 바뀌었다. 일은 두 배가 됐다.',why:'연봉이 오르면 저축이 빨라져요. 대신 작은 회사는 갑자기 흔들릴 수 있어요.'},
+ {t:'지금 회사에 남는다',sub:'안정',fx:s=>{s.free+=2},g:['여유|익숙한 팀'],l:['돈|연봉 그대로'],res:'익숙한 팀, 예측 가능한 월급.',why:'안정적인 수입은 장기 계획을 세우기 쉽게 해줘요.'}],{r:'A'}),
+N('인사팀','사내 공지','서울 본사 순환근무 지원자 모집',{r:'B'}),
+C('seoulB','서울 발령','인사팀',['서울 본사에서 2년 일할 기회예요.','가족과 친구가 있는 곳이에요.'],[
+ {t:'지원한다',sub:'서울 월세 75',fx:s=>{if(s.house==='own'){s.rentIn=45}else{s.cash+=s.deposit-s.jeon;s.deposit=0;s.jeon=0}s.cash-=500;s.deposit+=500;s.rent=75;s.house=s.house==='own'?'own':'rent';s.dR+=.35;s.dF-=.3;s.rel+=6;s.ex=s.ex.filter(e=>e.n!=='KTX');s.log.push('seoul')},g:['관계|가족, 친구 곁으로'],l:['돈|서울 월세 75만원','여유|긴 출퇴근'],res:s=>s.log.includes('own')?'집은 월세를 주고 서울로. 오랜만에 엄마 밥.':'짐을 싸서 서울로. 오랜만에 엄마 밥.',why:'같은 회사라도 어디서 일하느냐에 따라 주거비와 관계가 크게 달라져요.'},
+ {t:'여기 남는다',sub:'지금 생활 유지',fx:s=>{s.dF+=.1;s.dR-=.1;s.free+=2},g:['돈|생활비 그대로','여유|익숙한 동네'],l:['관계|서울과 더 멀어짐'],res:'이 도시가 조금씩 내 동네가 되어간다.',why:'익숙한 곳에 머무르면 비용은 낮게 유지돼요.'}],{r:'B'}),
+J(2029,6),
+K('민지',['야 오랜만이야! 나 요즘 보험 일 해.','너 보험 하나도 없지? 내가 좋은 거 알려줄게!']),
+C('ins','보험','친구',['보험설계사가 된 친구의 연락.','어떻게 할까요?'],[
+ {t:'실손보험만',sub:'월 2만',fx:s=>{s.ins=2;s.insT='silson'},g:['건강|병원비 대비'],l:['돈|매달 2만원'],res:'병원비를 돌려받는 보험 하나만 들었다.',why:'실손보험은 실제로 쓴 병원비를 돌려받아요. 사회초년생에게 가장 먼저 꼽히는 보험이에요.'},
+ {t:'실손에 종신까지',sub:'월 22만',fx:s=>{s.ins=22;s.insT='whole';s.rel+=3},g:['건강|병원비 대비','관계|친구가 기뻐함'],l:['돈|매달 22만원'],res:'"평생 든든하게!" 친구가 기뻐했다.',why:'종신보험은 사망 시 가족이 받는 보험이라 부양가족이 없다면 우선순위가 낮을 수 있어요.'},
+ {t:'아직 젊으니 패스',sub:'0원',fx:s=>{s.ins=0;s.insT='none'},g:['돈|보험료 0원'],l:['건강|아플 때 대비 없음'],res:'아플 일 없겠지.',why:'보험은 아프고 나면 가입하기 어려워져요.'}]),
+J(2029,9),
+F('회사 동기 지훈','ShortWavy','car','드디어 내 차! 주말에 드라이브 갈 사람?',87),
+C('car','자동차','동기',s=>[s.route==='B'&&!s.log.includes('seoul')?'여기선 차 없이 다니기 힘들어요.':'주말마다 차가 아쉬워요.','동기들도 하나둘 차를 샀대요.'],[
+ {t:'안 산다',sub:'대중교통',fx:s=>{s.dF-=s.route==='B'&&!s.log.includes('seoul')?.2:.05},g:['돈|유지비 0원'],l:s=>[s.route==='B'&&!s.log.includes('seoul')?'여유|버스 배차 40분':'여유|주말 이동이 불편'],res:s=>s.route==='B'&&!s.log.includes('seoul')?'버스 배차 간격 40분. 주말이 짧아졌다.':'주말엔 카셰어링으로 충분하다.',why:'차는 사는 순간부터 가치가 떨어지고 유지비가 계속 나가요. 다만 사는 곳에 따라 필요가 달라요.'},
+ {t:'중고차',sub:'1,200만원 + 월 25',fx:s=>{s.cash-=1200;s.carVal=1200;s.carMaint=25;s.free+=6;s.dF+=.1;fix(s)},g:['여유|주말이 넓어짐'],l:['돈|1,200만원 + 매달 25만원'],res:'첫 차. 주말이 넓어졌다.',why:'중고차는 감가가 덜해요. 유지비는 새 차와 비슷해요.'},
+ {t:'신차 할부',sub:'월 65 x 60개월 + 월 25',fx:s=>{s.carLoan=65;s.carLeft=60;s.carVal=3500;s.carMaint=25;s.free+=10;s.rel+=3;s.dF+=.1},g:['여유|새 차','관계|나들이가 쉬워짐'],l:['돈|5년간 매달 90만원'],res:'새 차 냄새. 출근길이 즐거워졌다.',why:'할부는 큰 돈을 작게 나눠 보이게 해요. 5년 동안 매달 90만원이 고정으로 나가요.'}]),
+J(2030,1,{r:'B'}),
+N('인사팀','급여 안내','호봉 승급으로 기본급이 인상됩니다.',{r:'B',fx:s=>{s.salary=Math.round(s.salary*1.03)},pose:'money',note:{res:'크지 않아도 매년 꼬박꼬박 오른다.',g:['돈|기본급 3% 인상'],l:[]}}),
+J(2031,4,{chap:'5년차',sub:'서른을 앞두고'}),
+{t:'chat',lines:s=>['곧 서른이네.','지금 순자산 '+won(nw(s))+'. 숫자보다 중요한 건 네 하루야.',s.log.includes('ot')?'야근하던 밤들, 몸은 기억하고 있을 거야.':'돌아보면 작은 선택들이 다 쌓이더라.']},
+N('병원','건강검진센터','2031년 건강검진 결과가 나왔어요.',{check:1}),
+K('정형외과',['정밀검사 결과 말씀드리려고 연락드렸어요.','요추 추간판 탈출증, 흔히 말하는 허리 디스크예요. 수술을 권해드려요.'],{when:s=>s.health<45}),
+C('surgery','허리 디스크','병원',s=>['수술비 400만원이 나왔어요.',s.insT==='none'?'보험이 없어요.':'실손보험이 있어요.'],[
+ {t:'수술 받는다',pose:'hurt',sub:s=>s.insT==='none'?'-400만원':'자기부담 약 80만원',fx:s=>{s.cash-=s.insT==='none'?400:80;s.health+=10;s.free-=4;s.log.push('op')},g:['건강|빠른 회복'],l:s=>[s.insT==='none'?'돈|수술비 400만원 전부':'돈|자기부담 80만원'],res:s=>s.insT==='none'?'수술은 잘 끝났다. 통장도 같이 수술받았다.':'수술은 잘 끝났다. 보험이 대부분을 돌려줬다.',why:'실손보험이 있으면 병원비 대부분을 돌려받아요.'},
+ {t:'물리치료로 버틴다',pose:'hurt',sub:s=>s.insT==='none'?'-120만원':'자기부담 약 30만원',fx:s=>{s.cash-=s.insT==='none'?120:30;s.free+=2;s.health-=4;s.dH-=.15;s.log.push('op')},g:['여유|입원 없이 일상 유지'],l:['건강|통증이 계속됨'],res:'몇 달을 통증과 함께 지냈다.',why:'치료를 미루면 건강과 일 모두에 비용이 생겨요.'}],{when:s=>s.health<45}),
+J(2031,10,{r:'A',when:s=>s.job}),
+K('팀장님',['다들 알겠지만 이번 투자 유치가 무산됐어.','미안하다. 구조조정 대상에 포함됐어.'],{r:'A',when:s=>s.job}),
+C('layoff','구조조정','회사',['투자 유치에 실패했어요.','구조조정 대상이 됐어요.'],[
+ {t:'바로 재이직',sub:'공백 1개월',fx:s=>{s.off=1;s.free-=5},g:['돈|공백 1개월로 끝'],l:['여유|쉴 틈 없음'],res:'한 달 만에 새 회사로 옮겼다.',why:'비상금이 적으면 쉬지 못하고 바로 다음 일을 찾아야 해요.'},
+ {t:'3개월 쉬면서 준비',sub:'공백 3개월',need:s=>s.cash+s.saving<900?'3개월 생활비가 부족해요':'',fx:s=>{s.off=3;s.free+=10;s.health+=5},g:['여유|충분한 휴식','건강|회복'],l:['돈|3개월 무급'],res:'충분히 쉬고, 원하던 회사로 옮겼다.',why:'생활비 3~6개월치 비상금이 있으면 위기 때 선택지가 생겨요.'}],{r:'A',when:s=>s.job}),
+J(2031,12,{r:'A',when:s=>!s.job}),
+N('회사','인사 발령',s=>s.log.includes('ot')?'대리 승진을 축하드립니다.':'동기 김OO 대리 승진 안내',{r:'A',when:s=>!s.job,pose:s=>s.log.includes('ot')?'money':'tired',fx:s=>{if(s.log.includes('ot'))s.salary=Math.round(s.salary*1.1);else s.free-=3},note:{res:s=>s.log.includes('ot')?'야근한 밤들이 승진으로 돌아왔다.':'동기가 먼저 승진했다. 조금 씁쓸하지만 저녁은 내 것이었다.',g:s=>[s.log.includes('ot')?'돈|연봉 10% 인상':'여유|지켜온 저녁 시간'],l:s=>[s.log.includes('ot')?'건강|그동안의 야근':'돈|승진이 늦어짐']}}),
+J(2031,12,{r:'B'}),
+N('인사팀','인사팀','야간 대학원 학비 지원 프로그램 모집',{r:'B'}),
+C('grad','야간 대학원','인사팀',['일이 손에 익어서 조금 지루해요.','회사 지원으로 야간 대학원이 가능하대요.'],[
+ {t:'진학한다',pose:'overtime',sub:'학비 월 25, 2년 (회사 지원)',fx:s=>{ex(s,'대학원 학비',25,24);s.salary=Math.round(s.salary*1.06);s.dF-=.5;s.log.push('grad')},g:['돈|연봉 6% 인상'],l:['여유|퇴근 후 수업'],res:'퇴근 후 다시 학생이 됐다.',why:'자기계발은 당장의 여유를 쓰고 미래의 연봉을 사는 투자예요.'},
+ {t:'지금이 좋다',sub:'저녁은 내 것',fx:s=>{s.dF+=.1;s.free+=3},g:['여유|저녁은 내 것'],l:['돈|연봉 그대로'],res:'저녁엔 산책하고 책을 읽는다.',why:'안정된 일상도 충분히 가치 있는 선택이에요.'}],{r:'B'}),
+J(2032,3),
+N('증권','시장 속보','글로벌 증시 폭락, 주요 지수 30% 하락'),
+C('crash','시장 급락','증권',s=>['내 ETF가 30% 떨어졌어요.','지금 평가금액 '+won(s.invest)+'.'],[
+ {t:'그대로 둔다',sub:'버티기',fx:s=>{s.free-=3},g:['돈|회복을 기다림'],l:['여유|불안한 몇 달'],res:'앱을 지웠다. 그리고 기다렸다.',why:'큰 하락 뒤에는 회복이 오곤 했어요. 다만 언제인지는 아무도 몰라요.'},
+ {t:'더 산다',sub:'통장 잔액 절반',fx:s=>{const a=Math.round(s.cash/2);s.cash-=a;s.invest+=a;s.free-=5},g:['돈|싸게 산 주식'],l:['여유|더 큰 불안'],res:'싸게 샀다고 믿기로 했다.',why:'떨어졌을 때 사면 평균 매입가가 낮아져요. 생활비까지 넣으면 위험해요.'},
+ {t:'판다',sub:'손실 확정',fx:s=>{s.cash+=s.invest;s.invest=0;s.free+=3;s.log.push('sell')},g:['여유|마음이 편해짐'],l:['돈|손실 확정'],res:'다 팔았다. 마음은 편해졌다.',why:'급락 때 팔면 손실이 확정되고 이후 회복을 놓치게 돼요.'}],{when:s=>s.invest>0}),
+C('crash0','시장 급락','증권',['주가가 30% 떨어졌대요.','투자한 게 없어서 구경만 했어요.'],[
+ {t:'이참에 시작해본다',sub:'잔액의 30%',fx:s=>{const a=Math.round(s.cash*.3);s.cash-=a;s.invest+=a;s.free-=3},g:['돈|싸게 시작'],l:['여유|첫 투자의 불안'],res:'떨어졌을 때 첫 투자를 시작했다.',why:'하락장은 길게 보는 사람에게 싸게 살 기회가 되기도 해요.'},
+ {t:'무서워서 안 한다',sub:'예금 유지',fx:s=>{s.free+=1},g:['여유|마음 편함'],l:['돈|시장 성장을 놓침'],res:'역시 예금이 마음 편하다.',why:'투자하지 않으면 손실은 없지만 시장 성장도 따라가지 못해요.'}],{when:s=>s.invest<=0&&!s.log.includes('sell')}),
+J(2032,8),
+K('엄마',s=>['생일 축하해! 미역국은 먹었어?',s.health<45?'요즘 허리는 좀 괜찮아? 무리하지 마.':'바빠도 밥은 꼭 챙겨 먹어.']),
+N('캘린더','캘린더','오늘은 내 생일',{bday:1,fx:s=>{s.free+=ppl(s)>=5?4:ppl(s)<3?-4:0}}),
+J(2033,2,{chap:'서른 살',sub:'7년 뒤의 나를 만나는 날'}),
+{t:'ending'}];
+</script>
+<script>
+/* ---------- 시뮬레이션 재실행 ---------- */
+const live=(st,s)=>!(st.r&&st.r!==s.route)&&!(st.when&&!st.when(s))&&!(st.house&&s.moved);
+function sim(route,picks,oid,oidx){const t=start(route);
+ for(const st of STEPS){if(['intro','profile','cam','prio','path','ledger','chat','group','feed','ending'].includes(st.t)||!live(st,t))continue;
+  if(st.t==='jump')advance(t,st.to[0],st.to[1]);
+  else if(st.t==='lock'||st.t==='call'){if(st.pre)st.pre(t);if(st.fx){st.fx(t);fix(t)}}
+  else{const ok=j=>!(st.opts[j].need&&st.opts[j].need(t));let k=st.id===oid?oidx:(picks[st.id]??0);if(!ok(k))k=st.opts.findIndex((o,j)=>ok(j));st.opts[k].fx(t);if(st.house)t.moved=true;fix(t)}}
+ return t}
+function project(s){const t=structuredClone({...s,hist:[],marks:[],log:[],proj:true});const out=[];
+ for(const age of[40,50,60]){advance(t,2033+age-30,2);out.push([age,nw(t)/Math.pow(1.025,age-30)])}return out}
+
+/* ---------- 화면 ---------- */
+let s=S0(),i=0,prio=[];const done={};
+try{Object.assign(done,JSON.parse(localStorage.getItem('misalgi3')||'{}'))}catch(e){}
+const go=()=>{while(i<STEPS.length){const st=STEPS[i++];if(!['intro','profile','cam','prio','path'].includes(st.t)&&!live(st,s))continue;R[st.t](st);return}};
+/* 상단 장면: 도형으로 그린 길쭉한 인물 + 상황별 모션 */
+const moodFace=s=>{const m=(s.free+s.health+s.rel)/3;return m>=60?'Smile':m>=45?'Calm':'Tired'};
+const amb=s=>s.health<40||s.free<38?'tired':'idle';
+const K0='#2b2b33',SH='#ff6a3d';
+const ARM={idle:'M158 70L150 108M182 70L190 108',think:'M158 70L150 108M182 70L194 88L178 60',joy:'M158 68L142 34M182 68L198 34',good:'M158 70L146 90L158 102M182 70L194 90L182 102',tired:'M158 72L154 112M182 72L186 112',overtime:'M158 72L152 96L168 102M182 72L188 96L174 102',hurt:'M158 72L148 92L160 100M182 72L188 110',rest:'M158 68L134 40M182 68L206 40',together:'M158 70L150 108M182 68L202 38'};
+const EYES=(p)=>p==='joy'||p==='good'?`<path d="M161 43q3-3 6 0M173 43q3-3 6 0" stroke="${K0}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`:p==='hurt'?`<path d="M161 41l5 2.5-5 2.5M179 41l-5 2.5 5 2.5" stroke="${K0}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`:p==='tired'||p==='overtime'?`<path d="M161 44h6M173 44h6" stroke="${K0}" stroke-width="1.8" stroke-linecap="round"/>`:`<g class="blink"><circle cx="164" cy="44" r="2" fill="${K0}"/><circle cx="176" cy="44" r="2" fill="${K0}"/></g>`;
+const MOUTH=(p,q=0)=>p==='joy'||p==='together'?`<path d="M163 51q7 8 14 0z" fill="${K0}"/>`:p==='good'?`<path d="M164 51q6 5 12 0" stroke="${K0}" stroke-width="2" fill="none" stroke-linecap="round"/>`:p==='tired'||p==='hurt'?`<path d="M164 54q6 -4 12 0" stroke="${K0}" stroke-width="2" fill="none" stroke-linecap="round"/>`:p==='think'?`<circle cx="172" cy="53" r="2.2" fill="${K0}"/>`:`<path d="M164 52q6 ${q} 12 0" stroke="${K0}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+const HAIRP={Medium:'M154 40c0-12 7-17 16-17s16 5 16 17c-4-6-9-8-16-8s-12 2-16 8z',Bun:'M154 40c0-12 7-17 16-17s16 5 16 17c-4-6-9-8-16-8s-12 2-16 8zM164 20a6 6 0 1 0 12 0a6 6 0 1 0-12 0z',ShortWavy:'M155 38c0-10 6-15 15-15s15 5 15 15c-3-3-6-4-9-4-2 2-5 3-8 2-4 0-9 1-13 2z',ShortMessy:'M155 39c-1-10 5-16 15-16s16 6 15 16l-4-5-3 3-4-4-4 4-4-4-3 3z'};
+const HAIRC={Medium:K0,Bun:'#3a2a20',ShortWavy:'#6b4a3a',ShortMessy:'#1c1c1e'};
+const SHIRT={Medium:SH,Bun:'#f59ec0',ShortWavy:'#8fa3f5',ShortMessy:'#7bc6a4'};
+/* 한 사람 (발 중심 x, 바닥 y) */
+const person=(x,ground,pose,o={})=>{const hair=o.hair||'Medium',skin=o.skin||'#ffd9c7',col=o.col||SHIRT[hair]||SH,lean={tired:10,hurt:14}[pose]||0;
+ return `<g transform="translate(${x-170} ${ground-150})"><g class="mg"><rect x="160" y="104" width="8" height="46" rx="3" fill="#3b4252"/><rect x="172" y="104" width="8" height="46" rx="3" fill="#3b4252"/>
+ <g transform="rotate(${lean} 170 106)"><rect x="155" y="62" width="30" height="48" rx="11" fill="${col}"/><path class="${pose==='overtime'?'type':''}" d="${ARM[pose]||ARM.idle}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ <rect x="166" y="54" width="8" height="10" fill="${skin}"/><circle cx="170" cy="42" r="15" fill="${skin}"/><path d="${HAIRP[hair]}" fill="${HAIRC[hair]}"/>${EYES(pose)}${o.blush?'<circle cx="160" cy="50" r="3" fill="#ff9e85" opacity=".55"/><circle cx="180" cy="50" r="3" fill="#ff9e85" opacity=".55"/>':''}${MOUTH(pose,o.q||0)}</g></g></g>`};
+const FB={Smile:'idle',SmileBig:'joy',SmileLol:'joy',Cute:'good',Calm:'idle',Tired:'tired',Serious:'idle',Concerned:'tired',Suspicious:'think'};
+/* 동그란 프로필 (단톡, 피드, 미래의 나) */
+const bust=(sz,f='Smile',hair='Medium',bg='#ffe3d3')=>{const p=FB[f]||'idle',h=HAIRP[hair]?hair:'Medium';return `<svg viewBox="146 22 48 48" width="${sz}" height="${sz}" style="flex:none;border-radius:50%;background:${bg}" aria-hidden="true"><rect x="153" y="60" width="34" height="24" rx="12" fill="${SHIRT[h]}"/><rect x="166" y="54" width="8" height="10" fill="#ffd9c7"/><circle cx="170" cy="42" r="15" fill="#ffd9c7"/><path d="${HAIRP[h]}" fill="${HAIRC[h]}"/>${EYES(p)}${MOUTH(p,2)}</svg>`};
+let scene=(s,pose='idle')=>{const N=nw(s),coins=Math.max(0,Math.min(10,Math.round(N/1500)));
+ const P=pose==='money'?'joy':pose;
+ const night=pose==='overtime',bg=night?'#2b3550':s.free>=60?'#fff1dc':s.free<42?'#e6ebf1':'#f6f1ea';
+ const mood=(s.free+s.health+s.rel)/3,q=Math.max(-4,Math.min(4,(mood-50)/6)),skin=s.health<45?'#efd6c8':'#ffd9c7';
+ let c='';for(let k=0;k<coins;k++)c+=`<ellipse cx="54" cy="${146-k*6}" rx="16" ry="4.6" fill="#f5b83d" stroke="#d99a1e" stroke-width="1"/>`;
+ const fd=(x,col,d,up)=>`<g class="wave" style="animation-delay:${d}s"><rect x="${x-4}" y="112" width="6" height="36" rx="3" fill="#3b4252"/><rect x="${x+2}" y="112" width="6" height="36" rx="3" fill="#3b4252"/><rect x="${x-9}" y="76" width="22" height="40" rx="9" fill="${col}"/>${up?`<path d="M${x-7} 82L${x-16} 50" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`:''}<circle cx="${x+2}" cy="62" r="11" fill="#f1cdb8"/><path d="M${x-9} 60c0-8 5-11 11-11s11 3 11 11c-3-4-7-5-11-5s-8 1-11 5z" fill="#5b4636"/><circle cx="${x-2}" cy="63" r="1.3" fill="${K0}"/><circle cx="${x+6}" cy="63" r="1.3" fill="${K0}"/><path d="M${x-1} 68q3 3 6 0" stroke="${K0}" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`;
+ const extra={think:`<g class="qm"><circle cx="204" cy="18" r="11" fill="#fff"/><text x="204" y="23" text-anchor="middle" font-size="15" font-weight="800" fill="${SH}">?</text></g>`,
+  joy:[0,.4,.8].map((d,k)=>`<ellipse class="fall" style="animation-delay:${d}s" cx="${140+k*30}" cy="10" rx="7" ry="2.6" fill="#f5b83d" stroke="#d99a1e"/>`).join(''),
+  good:`<g class="burst"><path d="M206 30l2-6 2 6 6 2-6 2-2 6-2-6-6-2z" fill="#7bd3a0"/></g><g class="burst" style="animation-delay:.5s"><path d="M130 46l1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5z" fill="#7bd3a0"/></g>`,
+  tired:`<path class="sweat" d="M190 26q3 4 0 7q-3-3 0-7z" fill="#7cc4f0"/><text x="196" y="22" font-size="13" fill="#8a8f98" font-weight="700">...</text>`,
+  hurt:`<path class="bolt" d="M140 82l6 4-4 2 6 5" stroke="#e0452b" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  rest:`<g><rect x="214" y="114" width="26" height="34" rx="5" fill="#6aa7e8"/><path d="M221 114v-6h12v6" stroke="#4a7fb8" stroke-width="2.5" fill="none"/><circle cx="219" cy="149" r="2.5" fill="#333"/><circle cx="235" cy="149" r="2.5" fill="#333"/></g>`,
+  together:`<g class="burst"><path d="M206 30l2-7 2 7 7 2-7 2-2 7-2-7-7-2z" fill="#ffc35a"/></g>`}[P]||'';
+ const desk=night?`<rect x="128" y="104" width="86" height="7" rx="3" fill="#8b6b4e"/><rect x="134" y="111" width="5" height="38" fill="#7a5b40"/><rect x="203" y="111" width="5" height="38" fill="#7a5b40"/><path d="M150 104l6-20h30l6 20z" fill="#cfd6e2"/><rect class="glow" x="156" y="86" width="28" height="16" fill="#9fd0ff" opacity=".8"/>`:'';
+ const friends=P==='together'?fd(222,'#8fa3f5',0,true):(s.rel>=50?fd(268,'#8fa3f5',0):'')+(s.rel>=65?fd(302,'#f59ec0',.5):'');
+ return `<svg class="scene p-${P}" id="sc" viewBox="0 0 340 160" role="img" aria-label="지금의 나"><rect width="340" height="160" rx="22" fill="${bg}"/>
+ <rect x="236" y="16" width="64" height="40" rx="6" fill="${night?'#3d4a6b':'#fff'}" opacity=".8"/><line x1="268" y1="16" x2="268" y2="56" stroke="${bg}" stroke-width="3"/>${night?'<circle cx="252" cy="32" r="7" fill="#f4f1d0"/>':s.free>=60?'<circle cx="252" cy="34" r="8" fill="#ffc35a"/>':''}
+ <line x1="16" y1="150" x2="324" y2="150" stroke="${night?'#ffffff22':'#00000014'}" stroke-width="2"/>${c}${friends}${person(170,150,P,{skin,q,blush:s.rel>=65&&P!=='hurt'})}${desk}${extra}</svg>`};
+const liq=s=>s.cash+s.saving+s.invest-s.minus;
+const mon=s=>s.salary+s.ot+s.rentIn-(s.rent+s.phone+s.subs+s.ins+(s.carLeft>0?s.carLoan:0)+s.carMaint+(s.mort>0?s.mortPay:0)+s.ex.reduce((a,e)=>a+e.v,0)+s.living*(s.credit?1.1:1)*(s.split?1:1.06));
+const snap=s=>({l:liq(s),m:mon(s),mood:(s.free+s.health+s.rel)/3});
+const delta=(b,a)=>({now:Math.round(a.l-b.l),mo:Math.round(a.m-b.m),react:(a.mood-b.mood)+(a.l-b.l)/300+(a.m-b.m)/10>=0?'up':'dn'});
+const sg=v=>(v>0?'+':'')+won(v);
+/* 태그는 키워드(분류)만, 금액은 따로 */
+
+/* ===== 내 사진으로 그리는 장면 (필터 + 그림 효과) ===== */
+let PHOTO=null,STREAM=null;
+const stopCam=()=>{if(STREAM){STREAM.getTracks().forEach(t=>t.stop());STREAM=null}};
+const ageOf=st=>st===FUT?1:Math.max(0,Math.min(1,((st.y-2027)+(st.m-2)/12)/6.5));
+/* 사진 한 장 + 나이, 몸 상태 효과. 얼굴 중심 (170,80), 지름 132 */
+const photoLayer=(st,P,a)=>{const id='p'+Math.random().toString(36).slice(2,8);
+ const h=st.health,f=st.free,lowH=Math.max(0,(55-h)/40),stress=Math.max(0,(45-f)/40);
+ const sat=Math.max(.35,1-.35*a-.35*lowH),bri=(P==='joy'||P==='good'||P==='together'?1.08:1)-.12*lowH-(P==='overtime'?.12:0);
+ const circ=Math.min(1,lowH+(P==='tired'?.7:0)+(P==='overtime'?.5:0));
+ const wr=Math.max(0,(a-.35)/.65);
+ let o=`<defs><clipPath id="${id}c"><circle cx="170" cy="80" r="66"/></clipPath><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".3" stop-color="#fff" stop-opacity=".7"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6fb6ff" stop-opacity=".75"/><stop offset=".7" stop-color="#6fb6ff" stop-opacity="0"/></linearGradient></defs>
+ <g clip-path="url(#${id}c)"><image href="${PHOTO}" x="104" y="14" width="132" height="132" preserveAspectRatio="xMidYMid slice" style="filter:saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)}) sepia(${(.18*a).toFixed(2)}) contrast(${(1+.06*a).toFixed(2)})"/>`;
+ if(a>.05)o+=`<rect x="104" y="14" width="132" height="132" fill="url(#${id}h)" style="mix-blend-mode:color" opacity="${(.95*a).toFixed(2)}"/><rect x="104" y="14" width="132" height="132" fill="url(#${id}h)" style="mix-blend-mode:soft-light" opacity="${(.9*a).toFixed(2)}"/>`;
+ if(stress>0)o+=`<rect x="104" y="14" width="132" height="132" fill="#7a8aa8" style="mix-blend-mode:multiply" opacity="${(.35*stress).toFixed(2)}"/>`;
+ if(P==='overtime')o+=`<rect x="104" y="14" width="132" height="132" fill="url(#${id}b)" style="mix-blend-mode:screen" class="scr-glow"/>`;
+ if(P==='joy')o+=`<rect x="104" y="14" width="132" height="132" fill="#ffc35a" style="mix-blend-mode:soft-light" opacity=".55"/>`;
+ o+='</g>';
+ if(circ>.05)o+=[-1,1].map(d=>`<ellipse cx="${170+d*16.5}" cy="81" rx="8" ry="3.2" fill="#5b2f6b" style="mix-blend-mode:multiply" opacity="${(.55*circ).toFixed(2)}"/>`).join('');
+ if(wr>0)o+=`<g stroke="#5a3a2c" stroke-width="1" fill="none" stroke-linecap="round" opacity="${(.55*wr).toFixed(2)}" style="mix-blend-mode:multiply"><path d="M158 49q12-3 24 0M160 54q10-2.5 20 0"/><path d="M136 72l-5-2M136 76l-6 0M136 80l-5 2M204 72l5-2M204 76l6 0M204 80l5 2"/><path d="M160 92q-6 6-3 14M180 92q6 6 3 14"/></g>`;
+ return o};
+const frame=(id)=>`<circle cx="170" cy="80" r="67.5" fill="none" stroke="#fff" stroke-width="3"/>`;
+const photoScene=(s,pose)=>{const N=nw(s),coins=Math.max(0,Math.min(10,Math.round(N/1500)));
+ const P=pose==='money'?'joy':pose,a=ageOf(s),night=P==='overtime',bg=night?'#2b3550':s.free>=60?'#fff1dc':s.free<42?'#e6ebf1':'#f6f1ea';
+ let c='';for(let k=0;k<coins;k++)c+=`<ellipse cx="54" cy="${146-k*6}" rx="16" ry="4.6" fill="#f5b83d" stroke="#d99a1e" stroke-width="1"/>`;
+ const pal=(x,col,d)=>`<g class="wave" style="animation-delay:${d}s"><path d="M${x-22} 150q0-30 22-30t22 30z" fill="${col}"/><circle cx="${x}" cy="104" r="15" fill="${col}"/></g>`;
+ const friends=P==='together'?pal(78,'#8fa3f5',0)+pal(262,'#f59ec0',.4):(s.rel>=50?pal(276,'#c9d2f7',0):'')+(s.rel>=65?pal(312,'#f7cfe0',.5):'');
+ const fx={think:`<g class="qm"><circle cx="232" cy="22" r="12" fill="#fff"/><text x="232" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#ff6a3d">?</text></g>`,
+  joy:[0,.4,.8,1.1].map((d,k)=>`<ellipse class="fall" style="animation-delay:${d}s" cx="${118+k*34}" cy="4" rx="8" ry="3" fill="#f5b83d" stroke="#d99a1e"/>`).join(''),
+  good:`<g class="burst"><path d="M240 30l2-6 2 6 6 2-6 2-2 6-2-6-6-2z" fill="#7bd3a0"/></g><g class="burst" style="animation-delay:.5s"><path d="M98 50l1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5z" fill="#7bd3a0"/></g>`,
+  tired:`<path class="sweat" d="M226 40q3.5 5 0 8.5q-3.5-3.5 0-8.5z" fill="#7cc4f0"/><text x="236" y="34" font-size="15" fill="#8a8f98" font-weight="800">...</text>`,
+  hurt:`<g transform="rotate(-24 192 98)"><rect x="180" y="93" width="26" height="10" rx="5" fill="#f3c9a0" stroke="#d9a77a"/><rect x="189" y="93" width="8" height="10" fill="#e6b48a"/><circle cx="184" cy="98" r=".9" fill="#c99366"/><circle cx="202" cy="98" r=".9" fill="#c99366"/></g><path class="bolt" d="M232 48l7 4-5 2 7 5" stroke="#e0452b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  rest:`<g><rect x="150" y="68" width="18" height="12" rx="5" fill="#16181f" opacity=".92"/><rect x="172" y="68" width="18" height="12" rx="5" fill="#16181f" opacity=".92"/><path d="M168 73h4M150 72l-14-3M190 72l14-3" stroke="#16181f" stroke-width="2"/><path d="M154 71l6 0" stroke="#fff" stroke-width="1.5" opacity=".6"/></g><g><rect x="250" y="112" width="26" height="34" rx="5" fill="#6aa7e8"/><path d="M257 112v-6h12v6" stroke="#4a7fb8" stroke-width="2.5" fill="none"/></g>`,
+  together:`<g class="burst"><path d="M170 18c-4-3-7-5-7-8a3.5 3.5 0 0 1 7-1.5 3.5 3.5 0 0 1 7 1.5c0 3-3 5-7 8z" fill="#ff6a3d"/></g><g class="burst" style="animation-delay:.4s"><path d="M244 44c-3-2.4-5.5-4-5.5-6.4a2.8 2.8 0 0 1 5.5-1.2 2.8 2.8 0 0 1 5.5 1.2c0 2.4-2.5 4-5.5 6.4z" fill="#ffb547"/></g>`,
+  overtime:`<g><path d="M122 160l10-26h76l10 26z" fill="#cfd6e2"/><rect x="134" y="136" width="72" height="20" rx="2" fill="#9fd0ff" class="scr-glow"/></g><text x="238" y="36" font-size="13" fill="#9fb0d0" font-weight="700">23:40</text>`}[P]||'';
+ const halo=P==='joy'?`<circle cx="170" cy="80" r="70" fill="#ffd36b" opacity=".35" class="burst"/>`:'';
+ return `<svg class="scene pp-${P}" id="sc" viewBox="0 0 340 160" role="img" aria-label="지금의 나"><rect width="340" height="160" rx="22" fill="${bg}"/>
+ <line x1="16" y1="150" x2="324" y2="150" stroke="${night?'#ffffff22':'#00000014'}" stroke-width="2"/>${c}${friends}${halo}<g class="pf">${photoLayer(s,P,a)}${frame()}</g>${fx}</svg>`};
+const photoFace=(sz,st)=>`<svg viewBox="100 10 140 140" width="${sz}" height="${sz}" style="flex:none;border-radius:50%" aria-hidden="true">${photoLayer(st,'idle',ageOf(st))}</svg>`;
+const sceneArt=scene;
+scene=(st,pose='idle')=>PHOTO?photoScene(st,pose):sceneArt(st,pose);
+const tagM=(g,l,d)=>{const G=[...new Set(V(g||[],s).map(x=>V(x,s).split('|')[0]))],L=[...new Set(V(l||[],s).map(x=>V(x,s).split('|')[0]))];
+ const tags=G.map(c=>`<span class="chip u">${c} ▲</span>`).join('')+L.map(c=>`<span class="chip d">${c} ▼</span>`).join('');
+ const rows=[d&&d.now?['지금',d.now]:null,d&&Math.abs(d.mo)>=1?['매달',d.mo]:null].filter(Boolean);
+ return `${tags?`<div class="chips" style="margin-top:12px">${tags}</div>`:''}${rows.length?`<div class="mo">${rows.map(r=>`<div><span>${r[0]}</span><b class="${r[1]>0?'u':'d'}">${sg(r[1])}</b></div>`).join('')}</div>`:''}`};
+const hud=(pose)=>`<div class="prog"><i style="width:${Math.round(i/STEPS.length*100)}%"></i></div><div class="hud"><span>${s.y}년 ${s.m}월</span><span>통장 <b>${won(s.cash)}</b></span></div><div class="scw">${scene(s,pose||amb(s))}</div>`;
+const PU={돈:'money',여유:'good',관계:'together',건강:'good'},PD={건강:'tired',여유:'tired',관계:'tired',돈:'idle'};
+const derive=(g,l,d)=>{const G=V(g||[],s).map(x=>V(x,s).split('|')[0]),L=V(l||[],s).map(x=>V(x,s).split('|')[0]);return d&&d.react==='up'?(PU[G[0]]||'joy'):(PD[L[0]]||'idle')};
+let org=null;
+const dock=app=>{if(!org)return`<div class="app in">${ic(app)}${app}</div>`;const o=org;const icn=o.k==='c'?ic('전화'):o.k==='g'?ic('메시지'):o.k==='f'?ic('피드'):ic(o.app);return`<div class="dock in">${icn}<div><b>${o.title}</b><span>${o.body}</span></div></div>`};
+const peepAt=(body,face,hair,x,k,col,ground)=>person(x,ground,'joy',{hair:hair,blush:true});
+const pop=html=>{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="cd">${html}<button class="btn" style="margin-top:16px">확인</button></div>`;o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};document.querySelector('.phone').appendChild(o)};
+const ICO={free:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3v3M12 3v3"/>',health:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M7.5 12h2.5l1.5-2.5 1.5 4 1.5-2h2"/>',rel:'<circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15 15.5a4 4 0 0 1 6 3.5"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+
+const show=(cls,html)=>{scr.onclick=null;scr.className=cls;scr.innerHTML=html;scr.scrollTop=0};
+const contBtn=()=>{const bt=document.createElement('button');bt.className='btn in';bt.textContent='계속';bt.style.animationDelay='.3s';bt.style.marginTop='16px';bt.onclick=go;scr.appendChild(bt)};
+const R={
+intro(){show('lock',`<div class="grow"></div><div class="in"><div style="font-size:15px;font-weight:700;opacity:.9">인생은 선택의 연속</div><h1 class="big" style="margin:10px 0 14px;font-size:clamp(34px,10.5vw,42px);word-break:keep-all">당신의 미래를<br>먼저 살아보세요.</h1><p style="margin:0;opacity:.92">어떤 선택을 할지 고민되시나요?<br>그럼 선택의 결과를 먼저 확인하고 선택하시면 되겠네요.</p></div><div class="grow"></div><button class="btn in" id="b">시작하기</button><div class="hint">prototype version</div>`);$('b').onclick=go},
+cam(){stopCam();
+ show('',`<h2 class="h in">지금의 나를 찍어볼까요?</h2><p class="p in">이 얼굴로 미래를 살아봐요. 사진은 이 화면 안에서만 쓰고, 저장하거나 보내지 않아요.</p>
+ <div class="camw in"><video id="cv" playsinline muted autoplay></video><img id="cpv" alt="찍은 사진" hidden><svg class="guide" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="28" ry="36"/></svg><div class="camfb" id="cfb">카메라를 켜는 중이에요.</div></div>
+ <div class="grow"></div><div class="camb in"><button class="btn" id="shot" disabled style="opacity:.3">찍기</button><label class="btn ghost" id="pick">사진 고르기<input type="file" accept="image/*" id="fi" hidden></label><button class="lnk" id="skip">사진 없이 그림으로 할게요</button></div>`);
+ const v=$('cv'),cp=$('cpv'),fb=$('cfb');
+ const crop=(src,w,h,mirror)=>{const n=360,cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d'),m=Math.min(w,h);if(mirror){x.translate(n,0);x.scale(-1,1)}x.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,n,n);return cv.toDataURL('image/jpeg',.86)};
+ const done=url=>{PHOTO=url;stopCam();v.hidden=true;cp.src=url;cp.hidden=false;fb.textContent='좋아요. 이 얼굴로 시작할게요.';
+  $('shot').textContent='이 사진으로 시작';$('shot').disabled=false;$('shot').style.opacity=1;$('shot').onclick=go;
+  $('skip').textContent='다시 찍기';$('skip').onclick=()=>{PHOTO=null;R.cam()}};
+ $('skip').onclick=()=>{PHOTO=null;stopCam();go()};
+ $('fi').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{done(crop(im,im.naturalWidth,im.naturalHeight,false));URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+ if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){fb.textContent='여기서는 카메라를 쓸 수 없어요. 사진을 고르거나 그림으로 진행해 주세요.';return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:720}},audio:false}).then(st=>{if(!$('cv')){st.getTracks().forEach(t=>t.stop());return}STREAM=st;v.srcObject=st;v.onloadedmetadata=()=>{v.play();fb.textContent='얼굴을 점선 안에 맞춰 주세요.';$('shot').disabled=false;$('shot').style.opacity=1;$('shot').onclick=()=>done(crop(v,v.videoWidth,v.videoHeight,true))}})
+  .catch(()=>{fb.textContent='카메라를 켤 수 없어요. 사진을 고르거나 그림으로 진행해 주세요.'})},
+profile(){const F=[['나이','23세'],['지금','대학교 4학년 2학기'],['졸업','2027년 2월'],['모아둔 돈','700만원'],['학자금 대출','900만원'],['고민','서울 대기업 vs 지방 공기업']];
+ show('',`<h2 class="h in">지금의 나</h2><p class="p in">prototype version</p><div class="in" style="margin-top:16px">${F.map((f,k)=>`<div class="field"><span>${f[0]}</span><span id="f${k}"></span></div>`).join('')}</div><div class="grow"></div><button class="btn" id="b" style="opacity:.3" disabled>다음</button>`);
+ let k=0,c=0;const typ=()=>{if(!$('b'))return;if(k>=F.length){$('b').disabled=false;$('b').style.opacity=1;$('b').onclick=go;return}const el=$('f'+k);el.className='caret';c++;el.textContent=F[k][1].slice(0,c);if(c>=F[k][1].length){el.className='';k++;c=0;setTimeout(typ,160)}else setTimeout(typ,40)};setTimeout(typ,400)},
+prio(){const O=[['money','돈','넉넉하게 모으는 것'],['free','여유','내 시간과 마음의 여유'],['health','건강','아프지 않고 체력 있게'],['rel','관계','가족, 친구, 사람들']];prio=[];
+ show('',`<h2 class="h in">나에게 중요한 건<br>무엇인가요?</h2><p class="p in">두 가지를 골라주세요. 마지막에 이 기준으로 두 미래를 비춰볼게요.</p><div class="opts">${O.map(o=>`<button class="path in" data-k="${o[0]}"><b>${o[1]}</b><small>${o[2]}</small></button>`).join('')}</div><div class="grow"></div><button class="btn" id="b" disabled style="opacity:.3">다음</button>`);
+ scr.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(prio.includes(k))prio=prio.filter(x=>x!==k);else{prio.push(k);if(prio.length>2)prio.shift()}scr.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('sel',prio.includes(x.dataset.k)));$('b').disabled=prio.length<2;$('b').style.opacity=prio.length<2?.3:1});
+ $('b').onclick=go},
+path(){const card=(r,d)=>`<button class="path in" data-r="${r}">${done[r]?`<span class="tag">살아봤어요</span>`:''}<b>${RN[r]} 합격</b><small>${d}</small></button>`;
+ show('',`<h2 class="h in">어떤 삶을<br>살아볼까요?</h2><div class="opts">${card('A','연봉 5,200만원, 서울 자취, 야근 문화')}${card('B','연봉 4,000만원, 지방 혁신도시, 사택 제공')}<button class="path off in" disabled><span class="tag">준비 중</span><b>대학원 진학</b><small>조교 장학금, 2년 뒤 더 높은 출발</small></button></div>${done.A&&done.B?'<div class="grow"></div><button class="btn ghost" id="cp">두 미래 비교하기</button>':''}`);
+ scr.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{s=start(b.dataset.r);go()});if($('cp'))$('cp').onclick=()=>R.compare()},
+lock(st){if(st.pre)st.pre(s);
+ show('lock',`<div class="lk in"><div class="ld">${s.y}년 ${s.m}월</div><div class="clk">9:41</div></div><div class="grow"></div><button class="notif" id="n" style="animation:in .6s .5s both">${ic(st.app)}<div><div class="nt"><b>${st.title}</b><small>지금</small></div><span>${V(st.body,s)}</span></div></button><div class="hint" style="animation:in .6s 1s both">알림을 눌러 열기</div>`);
+ $('n').onclick=()=>{org={k:'n',app:st.app,title:st.title,body:V(st.body,s)};const b=snap(s);if(st.fx){st.fx(s);fix(s)}const d=delta(b,snap(s));if(st.check)R.checkup(st,d);else if(st.bday)R.bday(st,d);else if(st.note)R.note(st,d);else go()}},
+call(st){const L=V(st.lines,s);
+ show('call',`<div class="grow"></div><div style="text-align:center" class="in"><div style="opacity:.7;font-size:14px">휴대전화</div><div class="ring"><div class="cav">${st.who[0]}</div></div><div style="font-size:30px;font-weight:700">${st.who}</div><div style="opacity:.7;margin-top:4px">전화가 왔어요</div></div><div class="grow"></div><button class="ans in" id="ans" aria-label="받기"><svg viewBox="0 0 24 24" width="30" height="30" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button><div class="hint" style="opacity:.75">받기</div>`);
+ $('ans').onclick=()=>{show('call',`<div style="text-align:center;margin-top:10px"><div class="cav sm">${st.who[0]}</div><b style="font-size:20px">${st.who}</b><div id="tm" style="opacity:.7;font-size:14px">00:00</div></div><div class="chat" id="c" style="margin-top:24px"></div><div class="grow"></div><button class="end" id="b" style="visibility:hidden">통화 종료</button>`);
+  let sec=0;const tmr=setInterval(()=>{if(!$('tm')){clearInterval(tmr);return}sec++;$('tm').textContent='00:'+String(sec).padStart(2,'0')},1000);
+  let k=0,t;const add=()=>{if(!$('c'))return;if(k>=L.length){$('b').style.visibility='visible';return}const d=document.createElement('div');d.className='bub cb in';d.textContent=L[k++];$('c').appendChild(d);t=setTimeout(add,1100)};t=setTimeout(add,400);
+  scr.onclick=e=>{if(e.target.id==='b')return;clearTimeout(t);add()};$('b').onclick=()=>{clearInterval(tmr);org={k:'c',title:st.who+((st.who.charCodeAt(st.who.length-1)-44032)%28?'과':'와')+' 통화',body:'통화 시간 00:'+String(sec).padStart(2,'0')};const b=snap(s);if(st.fx){st.fx(s);fix(s)}if(st.note)R.note(st,delta(b,snap(s)));else go()}}},
+group(st){const M=V(st.msgs,s);org={k:'g',title:st.room,body:M[M.length-1][0]+': '+M[M.length-1][2]};
+ show('',`${hud()}<div class="app in">${ic('메시지')}${st.room}<span style="color:var(--mu);font-weight:500;font-size:13px">${M.length+1}명</span></div><div class="chat" id="c"></div><div class="grow"></div>`);
+ let k=0,t,dn=0;const add=()=>{if(!$('c'))return;if(k>=M.length){if(!dn){dn=1;contBtn()}return}const m=M[k++];const d=document.createElement('div');d.className='gm in';d.innerHTML=`${bust(34,m[3]||'Smile',m[1],'#eef0f4')}<div><small>${m[0]}</small><div class="bub">${m[2]}</div></div>`;$('c').appendChild(d);t=setTimeout(add,900)};t=setTimeout(add,300);
+ scr.onclick=e=>{if(e.target.closest('.btn'))return;clearTimeout(t);add()}},
+feed(st){org={k:'f',title:st.who+'님의 게시물',body:st.cap};
+ const IMG={gym:`<rect width="300" height="220" fill="#ffe7dc"/><text x="150" y="40" text-anchor="middle" font-size="22" font-weight="800" fill="#ff6a3d">BODY PROFILE</text>${peepAt('RoboDanceBW','SmileBig','Bun',150,.052,'#fff',214)}<g transform="translate(196 118)"><rect x="-4" y="-2" width="34" height="5" fill="#16181f"/><rect x="-10" y="-9" width="8" height="19" rx="2" fill="#16181f"/><rect x="26" y="-9" width="8" height="19" rx="2" fill="#16181f"/></g>`,
+  car:`<rect width="300" height="220" fill="#dff0ff"/><rect y="170" width="300" height="50" fill="#c9d3de"/><g transform="translate(40 92)" stroke="#16181f" stroke-width="2.5"><path d="M10 70h200v-26c0-10-6-16-16-18l-34-6-22-26H72L44 22 16 30C10 32 6 38 6 46v24z" fill="#ff6a3d"/><path d="M80 12h52l18 20H64z" fill="#bfe3ff"/><circle cx="58" cy="74" r="20" fill="#2b2b33"/><circle cx="160" cy="74" r="20" fill="#2b2b33"/><circle cx="58" cy="74" r="7" fill="#ddd"/><circle cx="160" cy="74" r="7" fill="#ddd"/></g><text x="150" y="44" text-anchor="middle" font-size="20" font-weight="800" fill="#2563eb">NEW CAR!</text>`}[st.img];
+ show('',`${hud()}<div class="app in">${ic('피드')}피드</div><div class="post in"><div class="ph">${bust(36,'Smile',st.hair,'#eef0f4')}<div><b>${st.who}</b><small>2시간 전</small></div></div><svg viewBox="0 0 300 220" class="pimg">${IMG}</svg><div class="pb"><span class="heart">♥</span> 좋아요 ${st.likes}개</div><p>${st.cap}</p></div><div class="grow"></div>`);contBtn()},
+checkup(st,d){const bad=s.health<45,mid=s.health<62,lg=x=>s.log.includes(x);
+ const sleep=Math.max(4.5,7.5-(lg('ot')?1.3:0)-(s.job?.6:0)-(s.house==='home'?.8:0)+(lg('gym')?.3:0)),fa=fitAge(s)-2,str=Math.round(100-s.free);
+ const bp=bad?'141/92':mid?'128/84':'114/74',gl=bad?112:mid?101:88;
+ const rows=[['혈압',bp,'120/80 미만',bad?'d':mid?'w':'u'],['공복혈당',gl+' mg/dL','100 미만',gl>=100?(gl>=110?'d':'w'):'u'],['체력 나이',fa+'세','실제 28세',fa<=28?'u':fa<=32?'w':'d'],['평균 수면',sleep.toFixed(1)+'시간','7시간 이상',sleep>=7?'u':sleep>=6?'w':'d'],['스트레스 지수',str+'점','40점 미만',str<40?'u':str<58?'w':'d'],['요추 MRI',bad?'L4-5 추간판 탈출':'이상 없음','',bad?'d':'u']];
+ const J={u:'정상',w:'주의',d:'이상'};
+ const why=[lg('ot')&&['야근하는 저녁','d'],s.job&&['바쁜 스타트업','d'],s.house==='home'&&['왕복 3시간 통근','d'],lg('gym')&&['꾸준한 운동','u'],lg('run')&&['러닝 크루','u'],lg('trip')&&['여행으로 재충전','u'],s.free<42&&['쉴 틈 없는 일상','d']].filter(Boolean);
+ const stamp=bad?['유소견','#e0452b']:mid?['정상B','#d98a00']:['정상A','#10a35a'];
+ show('',`${hud(bad?'hurt':'good')}${dock('병원')}<div class="sheet in"><div class="sh"><b>건강검진 결과 통보서</b><small>국민건강보험</small></div>
+ <div class="who2"><span>성명 <b>데모 유저</b></span><span>나이 <b>28세</b></span><span>검진일 <b>2031.04.12</b></span></div>
+ <table class="kt"><thead><tr><th>항목</th><th>결과</th><th>참고치</th><th>판정</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td class="j ${r[3]}">${J[r[3]]}</td></tr>`).join('')}</tbody></table>
+ <div class="op"><small>의사 소견</small>${bad?'<b class="d">요추 추간판 탈출증(허리 디스크) 소견. 정형외과 정밀검사 및 치료가 필요합니다.</b>':mid?'큰 이상은 없으나 수면과 스트레스 관리가 필요합니다.':'전반적으로 건강한 상태입니다. 지금의 생활습관을 유지하세요.'}<div class="stamp" style="color:${stamp[1]};border-color:${stamp[1]}">${stamp[0]}</div></div>
+ <div class="sh2">이렇게 나온 이유</div><div class="chips">${why.length?why.map(w=>`<span class="chip ${w[1]}">${w[0]} ${w[1]==='u'?'▲':'▼'}</span>`).join(''):'<span class="chip" style="border-color:var(--ln)">특별한 원인 없음</span>'}</div></div><div class="grow"></div>`);contBtn()},
+bday(st,d){const n=Math.min(8,ppl(s));const P=[['엄마','생일 축하해! 밥은 꼭 챙겨 먹고.'],['민지','생일 축하해!! 이번 주에 밥 먹자'],['대학 동기 수빈','축하해~ 선물 보냈어'],['회사 동기 지훈','생축! 오늘은 칼퇴해'],['아빠','생일 축하한다'],['고등학교 친구 준호','벌써 스물아홉이네, 축하해'],['러닝 크루 하나','축하해요! 주말에 같이 뛰어요'],['팀 선배','생일 축하해요, 오늘은 일찍 들어가요']];
+ show('',`${hud()}${dock('캘린더')}<p class="h in">오늘은 내 생일</p><div class="chat" id="c" style="margin-top:14px"></div><div id="sum"></div><div class="grow"></div>`);
+ let k=0;const add=()=>{if(!$('c'))return;if(k>=n){$('sum').innerHTML=`<div class="res in"><div class="t">${n>=5?'케이크 위 촛불이 스물아홉 개. 이 사람들이 내 재산이다.':n>=3?'조용하지만 따뜻한 생일.':'바빴던 몇 년 동안 연락이 하나둘 끊겼다.'}</div><div class="chips" style="margin-top:12px"><span class="chip ${n>=4?'u':'d'}">관계 ${n>=4?'▲':'▼'}</span></div><div class="mo"><div><span>축하 메시지</span><b>${n}개</b></div></div></div>`;$('sc').outerHTML=scene(s,n>=5?'together':n<3?'tired':'idle');contBtn();scr.scrollTop=scr.scrollHeight;return}const m=P[k++];const el=document.createElement('div');el.className='bub in';el.style.cssText='padding:8px 13px;font-size:14px';el.innerHTML=`<b style="font-size:12px;color:var(--mu)">${m[0]}</b> ${m[1]}`;$('c').appendChild(el);scr.scrollTop=scr.scrollHeight;setTimeout(add,450)};setTimeout(add,500)},
+note(st,d){const n=st.note;
+ show('',`${hud(V(st.pose,s)||derive(n.g,n.l,d))}${dock(st.app)}<div class="res in" style="margin-top:4px"><div class="t">${V(n.res,s)}</div>${tagM(n.g,n.l,d)}</div><div class="grow"></div>`);contBtn()},
+choice(st){const L=V(st.lines,s);
+ show('',`${hud('think')}${dock(st.app)}${L.map((l,k)=>`<p class="${k?'h2':'h'} in" style="animation-delay:${k*.3}s">${l}</p>`).join('')}<div class="opts" id="o"></div><div class="grow"></div>`);
+ st.opts.forEach((op,k)=>{const n=op.need?op.need(s):'';const b=document.createElement('button');b.className='opt in';b.style.animationDelay=(L.length*.3+k*.08)+'s';b.innerHTML=`<span>${op.t}</span><em>${n||V(op.sub,s)}</em>`;b.disabled=!!n;b.onclick=()=>pick(st,op,k);$('o').appendChild(b)})},
+ledger(){const l=s.ledger,mx=Math.max(...l.it.map(x=>x[1]));
+ show('',`${hud()}<div class="app in">${ic('은행')}은행</div><h2 class="h in">이번 달 가계부</h2><p class="p in">월급이 어디로 갔는지 볼까요?</p><div class="led in"><div class="row"><span>월급</span><span>+${won(l.inc)}</span></div>${l.it.map(x=>`<div class="row"><span>${x[0]}</span><span>-${won(x[1])}</span></div><div class="mbar" style="width:${x[1]/mx*100}%"></div>`).join('')}${l.sv?`<div class="row"><span>자동 적금</span><span>-${won(l.sv)}</span></div>`:''}<div class="row tot"><span>통장에 남은 돈</span><span>${won(l.inc-l.out-l.sv)}</span></div></div><div class="grow"></div><button class="btn" id="b" style="margin-top:16px">다음</button>`);$('b').onclick=go},
+chat(st){const L=V(st.lines,s);
+ show('',`${hud()}<div class="who in">${face(40,FUT)}<div>서른 살의 나<br><small style="color:var(--mu);font-weight:500">2033년에서 온 메시지</small></div></div><div class="chat" id="c"></div><div class="grow"></div><button class="btn" id="b" style="visibility:hidden">계속하기</button>`);
+ let k=0,t;const add=()=>{if(k>=L.length){$('b').style.visibility='visible';return}const d=document.createElement('div');d.className='bub in';d.textContent=L[k++];$('c').appendChild(d);t=setTimeout(add,900)};t=setTimeout(add,300);
+ scr.onclick=e=>{if(e.target.id==='b')return;clearTimeout(t);add()};$('b').onclick=go},
+jump(st){const from=s.y*12+s.m-1,to=st.to[0]*12+st.to[1]-1;advance(s,st.to[0],st.to[1]);
+ if(!st.chap){go();return}
+ show('lock',`<div class="grow"></div><div style="text-align:center"><div class="in" style="font-weight:700;opacity:.9">${st.chap}</div><div class="big" id="d" style="font-size:56px;margin:8px 0">${Math.floor(from/12)}</div><div class="in" style="opacity:.9">${st.sub}</div></div><div class="grow"></div>`);
+ let v=from;const stp=Math.max(1,Math.round((to-from)/30));const run=()=>{if(!$('d'))return;v=Math.min(to,v+stp);$('d').textContent=`${Math.floor(v/12)}.${String(v%12+1).padStart(2,'0')}`;if(v<to)setTimeout(run,40);else setTimeout(go,1000)};setTimeout(run,500)}
+};
+function pick(st,op,k){org=null;const b=snap(s);op.fx(s);fix(s);const d=delta(b,snap(s));if(st.house)s.moved=true;s.picks[st.id]=k;s.marks.push({id:st.id,t:s.y*12+s.m-1,label:`${s.y}년 ${s.m}월, ${st.lab}: ${op.t}`});
+ $('o').outerHTML=`<div class="res in"><div style="font-size:14px;color:var(--mu);margin-bottom:6px">${op.t}</div><div class="t">${V(op.res,s)}</div>${tagM(op.g,op.l,d)}</div>`;
+ scr.querySelector('.hud b').textContent=won(s.cash);$('sc').outerHTML=scene(s,op.pose||derive(op.g,op.l,d));contBtn()}
+</script>
+<script>
+/* ---------- 결말 ---------- */
+const lvl=v=>v>=75?5:v>=58?4:v>=42?3:v>=25?2:1;
+const dots=(v,c)=>`<span class="dots">${[1,2,3,4,5].map(n=>`<i style="${n<=lvl(v)?'background:'+c:''}"></i>`).join('')}</span>`;
+const MD=[['free','여유','일주일에 나를 위한 시간',x=>'약 '+hrs(x)+'시간'],['health','건강','체력 나이',x=>fitAge(x)+'세'],['rel','관계','자주 연락하는 사람',x=>ppl(x)+'명']];
+R.ending=()=>{const N0=nw(s),route=s.route;
+ const low=MK.reduce((a,m)=>s[m[0]]<s[a[0]]?m:a,MK[0]);
+ const adj=N0>=12000?'넉넉하게 모은':N0>=5000?'차근차근 모은':'아직 모으는 중인';
+ const sub=s[low[0]]<45?`대신 ${low[1]}${low[1]==='건강'?'을':'를'} 내줬어요`:'몸과 마음도 지켜냈어요';
+ const msg=s.log.includes('fraud')?'전세 그 일, 아직도 생각나. 등기부등본 한 장이면 됐는데.':(s.insT==='none'&&s.log.includes('op'))?'보험 없이 수술비 낸 날 기억나? 그때 처음으로 대비라는 말을 이해했어.':(s.log.includes('ot')&&s.health<45)?'야근으로 돈을 얻고 몸을 버렸어.':s.rel<45?'통장은 채웠는데 연락할 사람이 없네.':s.free<45?'왜 나는 쉬는 법을 배우지 못했을까?':s.log.includes('sell')?'네가 그때 판 ETF는 1년 만에 원금 회복했어.':s.log.includes('own')?'스물여섯에 산 집이 아직도 든든해.':'네 선택은 합리적이었을거야.';
+ // 평행세계: 선택 하나만 바꿔 다시 계산
+ const base=sim(route,s.picks),bN=nw(base),top=[];
+ const score=(df,a)=>Math.abs(df)+MK.reduce((t,[m])=>t+Math.abs(base[m]-a[m])*40,0);
+ for(const st of STEPS){if(st.t!=='choice'||!(st.id in s.picks))continue;const my=s.picks[st.id];let best=null;
+  st.opts.forEach((o,j)=>{if(j===my)return;const a=sim(route,s.picks,st.id,j);const df=bN-nw(a),sc=score(df,a);if(!best||sc>best.sc)best={df,a,sc,alt:o.t}});
+  if(best&&best.sc>300)top.push({st,op:st.opts[my],...best})}
+ top.sort((a,b)=>b.sc-a.sc);const T=top.slice(0,3);
+ const pj=project(s);
+ done[route]={nw:N0,p60:pj[2][1],free:s.free,health:s.health,rel:s.rel,title:adj+' 서른'};
+ try{localStorage.setItem('misalgi3',JSON.stringify(done))}catch(e){}
+ const other=route==='A'?'B':'A';
+ const A=[['통장',s.cash],['적금',s.saving],['투자',s.invest],['보증금',s.deposit],['집',s.homeVal],['자동차',s.carVal]].filter(x=>x[1]>1);
+ const D=[['학자금',s.student],['마이너스통장',s.minus],['전세대출',s.jeon],['주택대출',s.mort],['자동차 할부',s.carLeft*s.carLoan]].filter(x=>x[1]>1);
+ const sumA=A.reduce((a,x)=>a+x[1],0),sumD=D.reduce((a,x)=>a+x[1],0);
+ const pwRow=(lb,x,y,better)=>`<div class="r"><small>${lb}</small><b class="${better?'u':''}">${x}</b></div>`;
+ show('',`<div class="hud" style="margin:4px 0 14px"><span>2033년 2월, 서른 살</span><span>${RN[route]}</span></div>
+ <div class="scw in" style="margin-top:0">${scene(s,(s.free+s.health+s.rel)/3>=60?'good':amb(s))}</div><div class="in"><div style="color:var(--mu);font-size:14px">7년 뒤의 나는</div><h2 class="h">${adj} 서른</h2><div style="color:#3b3f47">${sub}</div></div>
+ <div class="res in"><div style="font-size:14px;color:var(--mu)">순자산</div><div class="big" id="nw" style="font-size:40px">0</div>
+  <div style="font-size:13px;color:var(--mu);margin-top:12px">이대로 산다면<button class="q" id="q1" aria-label="계산 방법 보기">?</button></div><div class="proj">${pj.map(([a,v])=>`<div><small>${a}세</small><b>${wonS(v)}</b></div>`).join('')}</div>
+  <details><summary>순자산은 어떻게 계산됐나요?</summary><div class="led" style="margin-top:6px"><div style="font-size:13px;color:var(--mu)">가진 것</div>${A.map(x=>`<div class="row"><span>${x[0]}</span><span>${won(x[1])}</span></div>`).join('')}<div class="row tot"><span>합계</span><span>${won(sumA)}</span></div>${D.length?`<div style="font-size:13px;color:var(--mu);margin-top:8px">갚아야 할 것</div>${D.map(x=>`<div class="row"><span>${x[0]}</span><span class="d">-${won(x[1])}</span></div>`).join('')}<div class="row tot"><span>합계</span><span class="d">-${won(sumD)}</span></div>`:''}<div class="row tot" style="font-size:17px"><span>순자산</span><span>${won(N0)}</span></div></div></details></div>
+ <div class="sec"><b>지금의 나</b><div class="me">${MD.map(([k,n,lb,f])=>{const c=MK.find(m=>m[0]===k)[2];return`<div class="mrow in"><div class="k" style="background:${c}">${icon(k)}</div><div><small>${lb}</small><b>${f(s)}</b></div>${dots(s[k],c)}</div>`}).join('')}</div></div>
+ <div class="sec"><b>내 인생 그래프</b><div class="chart"><div class="lg" style="flex-wrap:wrap;gap:6px">${[['v','순자산','#ff6a3d'],...MK].map(([k,n,c])=>`<button class="lgb" data-l="${k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div><svg id="g" viewBox="0 0 320 170" preserveAspectRatio="none"></svg><div class="ax"><span>24세</span><span>27세</span><span>30세</span></div><div class="cap" id="cap">번호를 누르면 나를 바꾼 선택이, 점을 누르면 그때의 선택이 보여요.</div></div></div>
+ ${T.length?`<div class="sec"><b>평행세계의 나</b><p class="p" style="margin:-4px 0 10px">그 선택 하나만 달랐다면?</p><div class="car" id="car">${T.map((x,k)=>{const a=x.a;return`<div class="pw"><div><span class="n">${k+1}</span><b>${x.st.lab}</b></div><div class="vs">
+  <div>${face(44,base)}<div class="lb">실제의 나</div><div class="ch">${x.op.t}</div>${pwRow('순자산',wonS(bN),0,bN>nw(a))}${pwRow('나를 위한 시간',hrs(base)+'시간',0,hrs(base)>hrs(a))}${pwRow('체력 나이',fitAge(base)+'세',0,fitAge(base)<fitAge(a))}${pwRow('연락하는 사람',ppl(base)+'명',0,ppl(base)>ppl(a))}</div>
+  <div>${face(44,a)}<div class="lb">평행세계의 나</div><div class="ch">${x.alt}</div>${pwRow('순자산',wonS(nw(a)),0,nw(a)>bN)}${pwRow('나를 위한 시간',hrs(a)+'시간',0,hrs(a)>hrs(base))}${pwRow('체력 나이',fitAge(a)+'세',0,fitAge(a)<fitAge(base))}${pwRow('연락하는 사람',ppl(a)+'명',0,ppl(a)>ppl(base))}</div></div></div>`}).join('')}</div>${T.length>1?'<div class="cn"><button id="pv" aria-label="이전">‹</button><button id="nx" aria-label="다음">›</button></div>':''}</div>`:''}
+ <div class="sec"><div class="who">${face(40,FUT)}<div>서른 살의 나</div></div><div class="bub">${msg}</div></div>
+ <div style="display:grid;gap:10px;margin:24px 0 6px">${done[other]?`<button class="btn" id="cp">두 미래 비교하기</button>`:`<button class="btn" id="ot">${RN[other]} 길도 살아보기</button>`}<button class="btn ghost" id="rt">같은 길, 다른 선택으로</button></div>`);
+ const el=$('nw');let t0=null;const an=ts=>{if(!$('nw'))return;t0??=ts;const p=Math.min(1,(ts-t0)/1200);el.textContent=won(N0*(1-(1-p)**3));if(p<1)requestAnimationFrame(an)};requestAnimationFrame(an);
+ drawG(T);$('q1').onclick=()=>pop('<b>이대로 산다면</b>지금의 수입, 지출, 저축 습관이 그대로 이어진다고 가정한 순자산이에요. 물가 상승을 반영해 오늘의 돈 가치로 바꿨어요.');
+ const car=$('car');if(car&&$('pv')){const mv=d=>{const w=car.children[0].offsetWidth+12;car.scrollBy({left:d*w,behavior:'smooth'})};$('pv').onclick=()=>mv(-1);$('nx').onclick=()=>mv(1);car.tabIndex=0;car.onkeydown=e=>{if(e.key==='ArrowRight')mv(1);if(e.key==='ArrowLeft')mv(-1)}}
+ if($('cp'))$('cp').onclick=()=>R.compare();
+ if($('ot'))$('ot').onclick=()=>{s=start(other);i=STEPS.findIndex(x=>x.t==='path')+1;go()};
+ $('rt').onclick=()=>{s=start(route);i=STEPS.findIndex(x=>x.t==='path')+1;go()}};
+function drawG(T){const g=$('g'),H=s.hist;if(!H.length)return;const t0=H[0].t,t1=H[H.length-1].t;
+ const vs=H.map(h=>h.v),lo=Math.min(0,...vs),hi=Math.max(...vs);const X=t=>10+(Math.max(t0,t)-t0)/(t1-t0)*300,Y=v=>150-(v-lo)/(hi-lo||1)*120,YC=c=>160-c/100*150;
+ const near=t=>H.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a);
+ const pv=H.map(h=>`${X(h.t).toFixed(1)},${Y(h.v).toFixed(1)}`).join(' ');
+ const ml=MK.map(([k,n,c])=>`<polyline class="draw L-${k}" pathLength="1" points="${H.map(h=>`${X(h.t).toFixed(1)},${YC(h[k]).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" stroke-dasharray="1" vector-effect="non-scaling-stroke" stroke-linejoin="round" opacity=".8"/>`).join('');
+ let out=`<line x1="10" x2="310" y1="${Y(0)}" y2="${Y(0)}" stroke="#d8dbe0" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><g class="L-v"><polygon points="10,${Y(0)} ${pv} 310,${Y(0)}" fill="#ff6a3d" opacity=".12"/><polyline class="draw" pathLength="1" points="${pv}" fill="none" stroke="#ff6a3d" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></g>${ml}`;
+ const topIds=T.map(x=>x.st.id);
+ s.marks.forEach((m,k)=>{if(topIds.includes(m.id))return;out+=`<circle data-k="${k}" cx="${X(m.t)}" cy="${Y(near(m.t).v)}" r="3.6" fill="#fff" stroke="#16181f" stroke-width="1.5" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`});
+ const used=[];T.forEach((x,n)=>{const m=s.marks.find(mm=>mm.id===x.st.id);if(!m)return;const cx=X(m.t);let cy=Y(near(m.t).v);while(used.some(u=>Math.abs(u[0]-cx)<18&&Math.abs(u[1]-cy)<18))cy-=20;used.push([cx,cy]);out+=`<g data-n="${n}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="9" fill="#ff6a3d" stroke="#fff" stroke-width="2"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${n+1}</text></g>`});
+ g.innerHTML=out;scr.querySelectorAll('.lgb').forEach(bt=>bt.onclick=()=>{bt.classList.toggle('off');g.querySelectorAll('.L-'+bt.dataset.l).forEach(el=>el.style.display=bt.classList.contains('off')?'none':'')});
+ g.querySelectorAll('circle[data-k]').forEach(c=>c.onclick=()=>{g.querySelectorAll('circle[data-k]').forEach(x=>x.setAttribute('fill','#fff'));c.setAttribute('fill','#16181f');$('cap').textContent=s.marks[c.dataset.k].label});
+ g.querySelectorAll('g[data-n]').forEach(c=>c.onclick=()=>{const n=+c.dataset.n,x=T[n];$('cap').textContent=`${n+1}. ${x.st.lab}: ${x.op.t}. 아래 평행세계 카드에서 비교해보세요.`;const car=$('car');if(car){const w=car.children[0].offsetWidth+12;car.scrollTo({left:n*w,behavior:'smooth'})}})}
+R.compare=()=>{const a=done.A,b=done.B;
+ const rows=[['money','30세 순자산',a.nw,b.nw,wonS,1],['p60','60세 예상',a.p60,b.p60,wonS,1],['free','나를 위한 시간',hrs(a),hrs(b),v=>v+'시간',1],['health','체력 나이',fitAge(a),fitAge(b),v=>v+'세',-1],['rel','연락하는 사람',ppl(a),ppl(b),v=>v+'명',1]];
+ const verdict=prio.map(k=>{const r=rows.find(x=>x[0]===k);const d=(r[2]-r[3])*r[5],near=k==='money'?Math.abs(r[2]-r[3])<Math.max(r[2],r[3])*.1:Math.abs(r[2]-r[3])<2;return`<p style="margin:8px 0 0">중요하게 고른 <b>${PR[k]}</b>${k==='money'||k==='health'?'은':'는'} ${near?'두 길이 비슷했어요.':`<b>${RN[d>0?'A':'B']}</b> 쪽이 더 좋았어요.`}</p>`}).join('');
+ show('',`<div class="hud" style="margin:4px 0 14px"><span>두 미래 비교</span><span>2033년, 서른 살</span></div><h2 class="h in">같은 나, 다른 서른</h2>
+ <div class="vs in" style="margin-top:16px"><div>${face(56,a)}<div class="lb">${RN.A}</div><b>${a.title}</b></div><div>${face(56,b)}<div class="lb">${RN.B}</div><b>${b.title}</b></div></div>
+ <div class="res in"><div class="cmp"><span></span><span class="hd">${RN.A}</span><span class="hd">${RN.B}</span>
+ ${rows.map(r=>{const better=(r[2]-r[3])*r[5];return`<span class="k">${r[1]}</span><span class="v ${better>0?'u':''}">${r[4](r[2])}</span><span class="v ${better<0?'u':''}">${r[4](r[3])}</span>`}).join('')}</div></div>
+ 
+ <div class="sec"><div class="who">${face(40,FUT)}<div>서른 살의 나</div></div><div class="bub">어느 쪽이 정답인지는 나도 몰라.</div></div>
+ <div class="grow"></div><div style="display:grid;gap:10px;margin-top:22px"><button class="btn" id="pa">다시 살아보기</button><button class="btn ghost" id="hm">처음 화면으로</button></div>`);
+ $('pa').onclick=()=>{i=STEPS.findIndex(x=>x.t==='path');go()};$('hm').onclick=()=>{i=0;go()}};
+go();
+</script>
+</body></html>
