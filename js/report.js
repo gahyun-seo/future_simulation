@@ -62,19 +62,32 @@ const saveImg=({N0,adj,pj})=>{const W=1080,H=1350,c=document.createElement('canv
   const b=$('dlb');b.onclick=async e=>{e.stopPropagation();let ns=null;try{ns=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){}
    if(ns){c.toBlob(async bl=>{try{await ns.save({filename:fn||'미리살아보기.png',data:bl});b.textContent='저장했어요'}catch(er){b.textContent=er&&er.code==='declined'?'저장을 취소했어요':'여기서는 저장할 수 없어요. 이미지를 길게 눌러 저장해주세요'}},'image/png')}
    else $('dla').click()}}};
-const saveLong=async()=>{const rep=$('rep');if(!rep)return;const W=392;const cl=rep.cloneNode(true);cl.querySelectorAll('.tg').forEach(t=>t.classList.add('open'));cl.querySelectorAll('[style*="display:none"]').forEach(e=>e.style.display='');
- const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n')+'*{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0!important}.stg0{opacity:1!important}.tgc{grid-template-rows:1fr!important}.tgc .led{opacity:1!important;transform:none!important}.qi{display:none!important}';
- const box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0;width:'+W+'px';box.innerHTML=`<div id="scr" style="position:static;display:block;padding:28px 22px 30px;background:#fff;width:${W}px;box-sizing:border-box">${cl.outerHTML}<div style="margin-top:22px;font-size:12px;color:#a3a8b0;text-align:center">${NAME_}</div></div>`;document.querySelector('.phone').appendChild(box);
- const H=box.firstElementChild.scrollHeight;const inner=new XMLSerializer().serializeToString(box.firstElementChild);box.remove();
- const svgs=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#16181f"><style>${css.replace(/]]>/g,'')}</style>${inner}</div></foreignObject></svg>`;
- const im=new Image();im.onload=()=>{const sc=2,c=document.createElement('canvas');c.width=W*sc;c.height=H*sc;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(sc,sc);x.drawImage(im,0,0);
-  let url;try{url=c.toDataURL('image/png')}catch(e){pop('<b>이미지를 만들 수 없어요</b>이 브라우저에서는 결과 이미지를 만들 수 없어요.');return}
-  const fn=`${NAME_} ${s.pf.name||LAB(s)}.png`.replace(/[^\p{L}\p{N} ._-]/gu,'');
-  const o=document.createElement('div');o.className='ov2';o.innerHTML=`<div class="cd2"><b style="font-size:18px">결과 이미지</b><div class="imv"><img src="${url}" alt="결과 이미지"></div><button class="btn co" id="dlb">이미지 다운로드</button><button class="btn gy" id="dlc" style="margin-top:8px">확인</button><a id="dla" href="${url}" download="${fn}" hidden></a></div>`;document.querySelector('.phone').appendChild(o);
-  $('dlc').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
-  $('dlb').onclick=async e=>{e.stopPropagation();const b=$('dlb');let ns=null;try{ns=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){}
-   if(ns){c.toBlob(async bl=>{try{await ns.save({filename:fn||'결과.png',data:bl});b.textContent='저장했어요'}catch(er){b.textContent=er&&er.code==='declined'?'저장을 취소했어요':'여기서는 저장할 수 없어요'}},'image/png')}else $('dla').click()}};
- im.onerror=()=>pop('<b>이미지를 만들 수 없어요</b>잠시 후 다시 시도해주세요.');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgs)};
+const LIB={};const lib=(k,src)=>LIB[k]||(LIB[k]=new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>{LIB[k]=null;no()};document.head.appendChild(t)}));
+const saveLong=async()=>{const rep=$('rep');if(!rep)return;const btn=$('img');const bt0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='결과를 만드는 중...'}
+ const done=()=>{if(btn){btn.disabled=false;btn.textContent=bt0}};
+ const SV=[...rep.querySelectorAll('svg')].map(v=>{const r=v.getBoundingClientRect();return [r.width,r.height]});
+ let c;try{await lib('h2c','js/vendor/html2canvas.min.js');if(document.fonts)await document.fonts.ready;
+  c=await html2canvas(rep,{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false,windowWidth:rep.scrollWidth,
+   onclone:d=>{const r=d.getElementById('rep');if(!r)return;let e=r;while(e&&e!==d.body){e.style.overflow='visible';e.style.height='auto';e.style.maxHeight='none';e=e.parentElement}
+    [...r.querySelectorAll('svg')].forEach((v,k)=>{const z=SV[k];if(z&&z[0]){v.setAttribute('width',z[0]);v.setAttribute('height',z[1]);v.style.width=z[0]+'px';v.style.height=z[1]+'px'}});d.querySelectorAll('details').forEach(x=>x.open=true);d.querySelectorAll('.tg').forEach(t=>t.classList.add('open'));
+    const st=d.createElement('style');st.textContent='*{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0!important}.stg0{opacity:1!important}.tgc{grid-template-rows:1fr!important}.tgc .led{opacity:1!important;transform:none!important}.qi,#oth,#img,#hm{display:none!important}.in{opacity:1!important;transform:none!important}';d.head.appendChild(st);
+    r.insertAdjacentHTML('beforeend',`<div style="margin-top:22px;font-size:12px;color:#a3a8b0;text-align:center">${NAME_}</div>`)}})}
+ catch(e){done();pop('<b>결과를 만들 수 없어요</b>잠시 후 다시 시도해주세요.');return}
+ {const m=44,o2=document.createElement('canvas');o2.width=c.width+2*m;o2.height=c.height+2*m+12;const x2=o2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,o2.width,o2.height);x2.drawImage(c,m,m+12);c=o2}
+ done();let url;try{url=c.toDataURL('image/png')}catch(e){pop('<b>이미지를 만들 수 없어요</b>이 브라우저에서는 결과 이미지를 만들 수 없어요.');return}
+ const base=`${NAME_} ${s.pf.name||LAB(s)}`.replace(/[^\p{L}\p{N} ._-]/gu,'');
+ const o=document.createElement('div');o.className='ov2';o.innerHTML=`<div class="cd2"><b style="font-size:18px">결과 저장</b><div class="imv"><img src="${url}" alt="결과 화면"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn co" id="dlb">이미지 (PNG)</button><button class="btn" id="dlp">PDF</button></div><button class="btn gy" id="dlc" style="margin-top:8px">확인</button></div>`;(document.querySelector('.dwin')||document.querySelector('.phone')||document.body).appendChild(o);
+ $('dlc').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+ const put=async(b,bl,fn)=>{let ns=null;try{ns=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){}
+  if(ns){try{await ns.save({filename:fn,data:bl});b.textContent='저장했어요'}catch(er){b.textContent=er&&er.code==='declined'?'저장을 취소했어요':'여기서는 저장할 수 없어요'}return}
+  const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);b.textContent='저장했어요'};
+ $('dlb').onclick=e=>{e.stopPropagation();const b=$('dlb');c.toBlob(bl=>put(b,bl,base+'.png'),'image/png')};
+ $('dlp').onclick=async e=>{e.stopPropagation();const b=$('dlp');b.textContent='만드는 중...';
+  try{await lib('pdf','js/vendor/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+   const PW=210,PH=297,M=10,w=Math.min(PW-2*M,c.width/2*.42),pxPerMm=c.width/w,pagePx=Math.floor((PH-2*M)*pxPerMm);let y=0,n=0;
+   while(y<c.height){const h=Math.min(pagePx,c.height-y),pc=document.createElement('canvas');pc.width=c.width;pc.height=h;const px=pc.getContext('2d');px.fillStyle='#fff';px.fillRect(0,0,pc.width,h);px.drawImage(c,0,y,c.width,h,0,0,c.width,h);
+    if(n)doc.addPage();doc.addImage(pc.toDataURL('image/jpeg',.92),'JPEG',(PW-w)/2,M,w,h/pxPerMm);y+=h;n++}
+   await put(b,doc.output('blob'),base+'.pdf')}catch(er){b.textContent='PDF를 만들 수 없어요'}}};
 const NAME_='인생 리허설';
 const ym=t=>`${Math.floor(t/12)}.${String(t%12+1).padStart(2,'0')}`;
 let INV=null;const invHTML=route=>{const T=acc(s),P=s.Pin-s.Pout,gain=T-P;
@@ -148,7 +161,7 @@ R.ending=(EO={})=>{const N0=nw(s),route=s.route;
   ${T.length?`<div class="fsec"><b>그 선택 하나만 달랐다면</b>${pwV()}</div>`:''}
   <details class="sx nwd"><summary>보험 세부내용</summary>${insHTML()}</details>
   <div class="who" style="margin-top:22px">${face(40,FUT)}<div class="bub">${msg}</div></div></div>
-  <div style="display:grid;gap:10px;margin-top:24px"><button class="btn" id="oth">다른 인생 살아보기</button><button class="btn co" id="img">결과 이미지 저장</button><button class="lnk" id="hm">처음 화면</button></div>`);
+  <div style="display:grid;gap:10px;margin-top:24px"><button class="btn" id="oth">다른 인생 살아보기</button><button class="btn co" id="img">결과 저장 (이미지, PDF)</button><button class="lnk" id="hm">처음 화면</button></div>`);
   drawG(T,0);hook()};
  const hook=()=>{if($('rul'))$('rul').onclick=rules;if($('cp'))$('cp').onclick=()=>R.compare();
   if($('oth'))$('oth').onclick=()=>{const o=document.createElement('div');o.className='ov2';o.innerHTML=`<div class="cd2"><b style="font-size:18px">다른 인생 살아보기</b><p class="p" style="margin:6px 0 14px">시장은 매번 새로 만들어져요.</p><button class="btn" id="o1">같은 조건으로 다시</button><button class="btn ghost" id="o2" style="margin-top:8px">새 조건으로</button><button class="lnk" id="o3" style="margin-top:6px">닫기</button></div>`;document.querySelector('.phone').appendChild(o);
