@@ -2,8 +2,13 @@
 const SND=(()=>{let ctx=null,out=null,ringT=0,lastTok=0;
  let on=(()=>{try{return localStorage.getItem('rh-sound')!=='off'}catch(e){return true}})();
  const init=()=>{if(ctx)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.55;out.connect(ctx.destination)}catch(e){ctx=null}};
- const unlock=()=>{init();if(ctx&&ctx.state==='suspended')ctx.resume()};
- ['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
+ /* 휴대폰(특히 아이폰)은 손을 뗄 때(touchend, click)만 소리를 켤 수 있어서 그때도 깨움 */
+ let primed=false;
+ const unlock=()=>{init();if(!ctx)return;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(!primed){try{const b=ctx.createBuffer(1,1,22050),src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);src.start(0);primed=true}catch(e){}}};
+ ['pointerdown','pointerup','touchstart','touchend','mousedown','click','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
  /* 음 하나: 주파수, 시작(초), 길이, 파형, 크기, 끝 주파수 */
  const tone=(f,t,d,type='sine',g=.2,f2)=>{const o=ctx.createOscillator(),v=ctx.createGain(),T=ctx.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,T);if(f2)o.frequency.exponentialRampToValueAtTime(f2,T+d);
   v.gain.setValueAtTime(0,T);v.gain.linearRampToValueAtTime(g,T+.006);v.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(v);v.connect(out);o.start(T);o.stop(T+d+.02)};
@@ -18,7 +23,9 @@ const SND=(()=>{let ctx=null,out=null,ringT=0,lastTok=0;
   ding:()=>{tone(1046.5,0,.6,'sine',.15);tone(1568,0,.6,'sine',.07);tone(2093,.0,.35,'sine',.03)},
   rise:()=>[523.3,659.3,784,1046.5].forEach((f,k)=>tone(f,k*.085,k===3?.5:.16,'sine',.13))
  };
- const play=k=>{if(!on||!S[k])return;init();if(!ctx||ctx.state!=='running')return;try{S[k]()}catch(e){}};
+ const play=k=>{if(!on||!S[k])return;init();if(!ctx)return;if(ctx.state==='running'){try{S[k]()}catch(e){}return}
+  /* 아직 켜지는 중이면 버리지 말고 켜진 뒤 재생 */
+  ctx.resume().then(()=>{if(ctx.state==='running')try{S[k]()}catch(e){}}).catch(()=>{})};
  const ringStart=()=>{clearInterval(ringT);play('ring');ringT=setInterval(()=>{if(!document.getElementById('ans')){clearInterval(ringT);return}play('ring')},1900)};
  /* 화면이 바뀔 때 */
  const onShow=()=>{clearInterval(ringT);
