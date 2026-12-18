@@ -66,7 +66,7 @@ const LIB={};const lib=(k,src)=>LIB[k]||(LIB[k]=new Promise((ok,no)=>{const t=do
 const saveLong=async()=>{const rep=$('rep');if(!rep)return;const btn=$('img');const bt0=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='결과를 만드는 중...'}
  const done=()=>{if(btn){btn.disabled=false;btn.textContent=bt0}};
  const SV=[...rep.querySelectorAll('svg')].map(v=>{const r=v.getBoundingClientRect();return [r.width,r.height]});
- let c;try{await lib('h2c','js/vendor/html2canvas.min.js');if(document.fonts)await document.fonts.ready;
+ let c;try{await lib('h2c','js/html2canvas.min.js');if(document.fonts)await document.fonts.ready;
   c=await html2canvas(rep,{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false,windowWidth:rep.scrollWidth,
    onclone:d=>{const r=d.getElementById('rep');if(!r)return;let e=r;while(e&&e!==d.body){e.style.overflow='visible';e.style.height='auto';e.style.maxHeight='none';e=e.parentElement}
     [...r.querySelectorAll('svg')].forEach((v,k)=>{const z=SV[k];if(z&&z[0]){v.setAttribute('width',z[0]);v.setAttribute('height',z[1]);v.style.width=z[0]+'px';v.style.height=z[1]+'px'}});d.querySelectorAll('details').forEach(x=>x.open=true);d.querySelectorAll('.tg').forEach(t=>t.classList.add('open'));
@@ -83,7 +83,7 @@ const saveLong=async()=>{const rep=$('rep');if(!rep)return;const btn=$('img');co
   const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);b.textContent='저장했어요'};
  $('dlb').onclick=e=>{e.stopPropagation();const b=$('dlb');c.toBlob(bl=>put(b,bl,base+'.png'),'image/png')};
  $('dlp').onclick=async e=>{e.stopPropagation();const b=$('dlp');b.textContent='만드는 중...';
-  try{await lib('pdf','js/vendor/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  try{await lib('pdf','js/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
    const PW=210,PH=297,M=10,w=Math.min(PW-2*M,c.width/2*.42),pxPerMm=c.width/w,pagePx=Math.floor((PH-2*M)*pxPerMm);let y=0,n=0;
    while(y<c.height){const h=Math.min(pagePx,c.height-y),pc=document.createElement('canvas');pc.width=c.width;pc.height=h;const px=pc.getContext('2d');px.fillStyle='#fff';px.fillRect(0,0,pc.width,h);px.drawImage(c,0,y,c.width,h,0,0,c.width,h);
     if(n)doc.addPage();doc.addImage(pc.toDataURL('image/jpeg',.92),'JPEG',(PW-w)/2,M,w,h/pxPerMm);y+=h;n++}
